@@ -670,11 +670,10 @@ def executar_cenario_arquivo(
             }
         )
 
-    # Series exemplo (ate 2 por perfil na ultima janela)
-    ult = df_prev[df_prev["janela"] == janelas[-1][0]]
+    # Uma serie por categoria (a unidade que mais vende), nas janelas do backtest
     series_ex = []
     for perf_k in config.perfis:
-        sub_p = ult[ult["perfil_economico"] == perf_k]
+        sub_p = df_prev[df_prev["perfil_economico"] == perf_k]
         top = (
             sub_p.groupby(["unidade_id", "familia"], observed=True)["vendas"]
             .sum()
@@ -695,6 +694,7 @@ def executar_cenario_arquivo(
                     "pontos": [
                         {
                             "data": dt.strftime("%Y-%m-%d"),
+                            "janela": str(jan),
                             "real": round(float(r), 2),
                             "baseline": round(float(b), 2),
                             "p50": round(float(q50), 2),
@@ -705,8 +705,9 @@ def executar_cenario_arquivo(
                             "pedido_nv": round(float(nv), 2),
                             "promocao": int(pr),
                         }
-                        for dt, r, b, q50, q70, q80, q90, q95, nv, pr in zip(
+                        for dt, jan, r, b, q50, q70, q80, q90, q95, nv, pr in zip(
                             s["data"],
+                            s["janela"],
                             s["vendas"],
                             s["prev_baseline"],
                             s["prev_q50"],
@@ -721,8 +722,6 @@ def executar_cenario_arquivo(
                 }
             )
             usadas.add(str(fam))
-            if len(usadas) >= 2:
-                break
 
     relatorio = {
         "metadados_cenario": {

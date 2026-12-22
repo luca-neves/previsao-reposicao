@@ -30,6 +30,9 @@ previsao-reposicao = "previsao_reposicao.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+previsao_reposicao = ["painel.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["testes"]
 pythonpath = ["src"]

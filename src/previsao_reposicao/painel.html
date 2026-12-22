@@ -1,0 +1,1314 @@
+<!doctype html>
+<!--
+DIREÇÃO
+Assunto e leitor: quanto comprar por dia quando faltar e sobrar custam diferente. Lê quem compra para loja e quem avalia o modelo.
+Regime: bancada. Sem animação de entrada; só muda o que a pessoa mexe.
+Referência: a folha de pedido do comprador, um dia por coluna, com o que foi pedido, o que vendeu e o que faltou ou sobrou.
+Paleta: papel frio #F2F4F5, tinta #18222B, pedido azul #14609B, falta ferrugem #B5402F, sobra ocre #C28A1E, régua #D5DBDF.
+Tipografia: Archivo, um só tipo, algarismos tabulares.
+Ordem de leitura: resultado do teste, a decisão dia a dia com os custos ao lado, onde está a economia por categoria, dá para confiar.
+Recusado: faixa de quatro indicadores em cartão, tabela de políticas com nome cortado, letra grega no rótulo principal, verde e vermelho juntos.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Previsão de reposição: quanto comprar por dia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--papel:#F2F4F5;--folha:#FFFFFF;--tinta:#18222B;--sec:#56636D;--regua:#D5DBDF;--regua2:#E8ECEE;--pedido:#14609B;--pedido-claro:#E3EDF4;--falta:#B5402F;--sobra:#C28A1E;--sobra-texto:#80590C}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--papel);color:var(--tinta);font-family:Archivo,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+.pagina{max-width:1840px;margin:0 auto;padding:18px 28px 36px}
+h1,h2,h3,p{margin:0}
+h1{font-size:22px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+h2{font-size:17px;font-weight:650;line-height:1.3}
+h3{font-size:14px;font-weight:650}
+code{font-family:Consolas,monospace;font-size:.93em}
+a{color:var(--pedido)}
+.nota{color:var(--sec);font-size:13px}
+button,select,input{font:inherit;font-variant-numeric:tabular-nums;color:inherit}
+:focus-visible{outline:2px solid var(--pedido);outline-offset:2px}
+
+.topo{display:flex;align-items:flex-end;gap:28px;border-bottom:1px solid var(--regua);margin-bottom:18px;flex-wrap:wrap}
+.topo strong{font-size:18px;font-weight:700;padding-bottom:11px}
+.abas{display:flex;gap:24px;flex-wrap:wrap}
+.aba-cenario{border:0;background:none;padding:8px 0 11px;color:var(--sec);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;font-weight:500}
+.aba-cenario:hover{color:var(--tinta)}
+.aba-cenario.ativa{color:var(--tinta);border-color:var(--tinta);font-weight:600}
+
+.abertura{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px 48px;align-items:end;margin-bottom:18px}
+.frase{font-size:19px;line-height:1.4;max-width:74ch;margin-top:6px}
+.frase b{font-weight:700}
+.fatos{display:grid;grid-template-columns:repeat(3,auto);gap:4px 28px;justify-content:end}
+.fatos div{display:flex;flex-direction:column}
+.fatos b{font-size:18px;font-weight:650}
+.fatos span{font-size:13px;color:var(--sec)}
+
+.folha{background:var(--folha);border:1px solid var(--regua);border-radius:3px;padding:18px 20px;min-width:0}
+.linha{display:grid;gap:18px;margin-bottom:18px}
+.decisao{grid-template-columns:minmax(0,1fr) 392px}
+.tres{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.cab{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--regua);background:var(--folha);border-radius:3px;padding:6px 11px;cursor:pointer;min-height:34px}
+.btn:hover{border-color:var(--sec)}
+.btn-ativo{background:var(--tinta);border-color:var(--tinta);color:#fff}
+select,input[type=text],input[type=number],input[type=search]{border:1px solid #B9C3C9;border-radius:3px;background:#fff;padding:6px 9px;min-height:34px;max-width:100%}
+.controles-linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.legenda-inline{display:flex;gap:6px 20px;flex-wrap:wrap;color:var(--sec);font-size:13px;margin-top:6px}
+.legenda-item{display:inline-flex;align-items:center;gap:7px}
+.legenda-item i{display:inline-block}
+.grafico-caixa{width:100%;position:relative}
+.grafico-caixa svg{display:block;width:100%}
+.grafico-caixa text{font-family:inherit;font-variant-numeric:tabular-nums}
+.saldo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid var(--regua);margin-top:12px;padding-top:12px}
+.saldo b{display:block;font-size:18px;font-weight:650}
+.marca{display:inline-block;width:10px;height:10px;margin-right:6px}
+
+.sim-perfil{border-top:1px solid var(--regua);padding:10px 0 11px}
+.sim-perfil-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;border:0;background:none;padding:0 0 4px;cursor:pointer;text-align:left}
+.sim-perfil-nome{font-weight:600}
+.sim-perfil.ativo .sim-perfil-nome{color:var(--pedido);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.sim-q-badge{font-size:13px;color:var(--sec)}
+.sim-q-badge.restrito{color:var(--falta);font-weight:600}
+.controle{display:grid;grid-template-columns:118px minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:13px;min-height:28px}
+.controle strong{text-align:right;font-weight:600}
+input[type=range]{--cor:var(--pedido);width:100%;margin:0;cursor:pointer;height:22px;appearance:none;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--regua)}
+input[type=range]::-moz-range-track{height:4px;background:var(--regua)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--cor)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--cor)}
+input.r-falta{--cor:var(--falta)}
+input.r-sobra{--cor:var(--sobra)}
+.sim-presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.sim-presets .btn{font-size:13px;padding:4px 9px;min-height:32px}
+.sim-teto-caixa{border-top:1px solid var(--regua);padding-top:10px;font-size:13px}
+.sim-teto-linha{display:flex;flex-direction:column;margin-bottom:2px}
+
+.sim-resumo{display:flex;gap:10px 36px;flex-wrap:wrap;margin:6px 0 12px}
+.sim-resumo .val{font-size:19px;font-weight:650}
+.sim-resumo .rot{font-size:13px;color:var(--sec)}
+.politica{display:grid;grid-template-columns:206px minmax(0,1fr) 150px;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--regua2)}
+.politica.nossa{font-weight:600}
+.politica small{display:block;color:var(--sec);font-size:13px;font-weight:400}
+.pilha{display:flex;gap:2px;height:20px}
+.pilha i{display:block;height:100%}
+.politica .tot{text-align:right}
+
+.tabela-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font-weight:500;color:var(--sec);text-align:left;font-size:13px;padding:6px 10px;border-bottom:1px solid var(--tinta);position:sticky;top:0;background:var(--folha);z-index:1;vertical-align:bottom}
+td{padding:6px 10px;border-bottom:1px solid var(--regua2);white-space:nowrap}
+.num{text-align:right}
+th.ordenavel button{border:0;background:none;padding:0;color:inherit;cursor:pointer;text-align:inherit;font-size:13px}
+th.ordenavel button:hover{color:var(--tinta);text-decoration:underline}
+th[aria-sort] button{color:var(--tinta);font-weight:600}
+th[aria-sort=descending] button::after{content:" ▾"}
+th[aria-sort=ascending] button::after{content:" ▴"}
+#tabela-familias tbody tr[data-fam]{cursor:pointer}
+#tabela-familias tbody tr[data-fam]:hover{background:#F5F8F9}
+#tabela-familias tbody tr.sel{background:var(--pedido-claro)}
+#tabela-familias td button{border:0;background:none;padding:0;font-weight:600;cursor:pointer;text-align:left}
+#tabela-familias td small{color:var(--sec);font-weight:400;margin-left:7px;font-size:12px}
+.barra-pct{display:grid;grid-template-columns:120px 62px;gap:8px;align-items:center;justify-content:end}
+.barra-pct svg{display:block}
+.val-negativo{color:var(--falta)}
+.estado{font-weight:600}
+.estado.atencao{color:var(--sobra-texto)}
+.estado.critico{color:var(--falta)}
+.estado.estavel{color:var(--sec);font-weight:400}
+.rodape-bloco{display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;color:var(--sec);font-size:13px;margin-top:10px}
+
+#dica{position:fixed;z-index:20;pointer-events:none;background:var(--tinta);color:#fff;padding:9px 12px;border-radius:3px;font-size:13px;line-height:1.5;max-width:270px}
+#dica b{font-weight:650}
+#dica table{font-size:13px;width:auto}
+#dica td{padding:0 0 0 14px;border:0;text-align:right}
+#dica td:first-child{padding:0;text-align:left;color:#C6D0D6}
+
+.zona-upload{border:1px dashed #9AA7AF;border-radius:3px;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:8px}
+.zona-upload.arrastando{background:var(--pedido-claro);border-color:var(--pedido)}
+.erro-inline{color:var(--falta);font-weight:600;margin-top:10px}
+.mapa-colunas-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin:16px 0}
+.campo-form label{display:block;font-size:13px;color:var(--sec);margin-bottom:3px}
+.campo-form select,.campo-form input{width:100%}
+.bloco-cli{background:var(--papel);border:1px solid var(--regua);padding:12px;font-family:Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
+.linha-csv{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+#tabela-csv-categorias input{width:80px;text-align:right;min-height:30px;padding:3px 6px}
+
+@media (max-width:1180px){
+  .decisao,.tres,.linha-csv,.abertura{grid-template-columns:minmax(0,1fr)}
+  .fatos{justify-content:start}
+}
+@media (max-width:640px){
+  .pagina{padding:12px 14px 28px}
+  .folha{padding:14px}
+  .frase{font-size:17px}
+  .fatos{grid-template-columns:1fr 1fr}
+  .saldo{grid-template-columns:1fr;gap:8px}
+  .politica{grid-template-columns:1fr auto;gap:4px 12px}
+  .politica .pilha{grid-column:1/-1;grid-row:2}
+  .controle{grid-template-columns:104px minmax(0,1fr) 54px;min-height:44px}
+  input[type=range]{height:44px}
+  .btn,select,input[type=search]{min-height:44px}
+}
+</style>
+</head>
+<body>
+<main class="pagina">
+  <nav class="topo" aria-label="Base de dados">
+    <strong>Previsão de reposição</strong>
+    <div class="abas" id="botoes-cenarios"></div>
+  </nav>
+
+  <div id="visao-cenario">
+    <header class="abertura">
+      <div>
+        <h1 id="titulo-cenario"></h1>
+        <p class="nota" id="subtitulo-cenario"></p>
+        <p class="frase" id="faixa-kpi"></p>
+      </div>
+      <div class="fatos" id="fatos"></div>
+    </header>
+
+    <div class="linha decisao">
+      <section class="folha" aria-label="Pedido e venda dia a dia">
+        <div class="cab">
+          <div>
+            <h2 id="titulo-serie"></h2>
+            <p class="nota" id="legenda-serie"></p>
+          </div>
+          <select id="seletor-serie" aria-label="Categoria mostrada"></select>
+        </div>
+        <div class="grafico-caixa" id="grafico-serie"></div>
+        <div class="legenda-inline">
+          <span class="legenda-item"><i style="width:16px;height:3px;background:var(--pedido)"></i>pedido</span>
+          <span class="legenda-item"><i style="width:8px;height:8px;border-radius:50%;background:var(--tinta)"></i>venda real</span>
+          <span class="legenda-item"><i style="width:9px;height:14px;background:var(--falta)"></i>faltou</span>
+          <span class="legenda-item"><i style="width:9px;height:14px;background:var(--sobra)"></i>sobrou</span>
+          <span class="legenda-item"><i style="width:14px;height:14px;background:#C9DCE8"></i>faixa prevista, do P50 ao P95</span>
+          <span class="legenda-item"><i style="width:14px;height:0;border-top:2px dotted #7B8891"></i>média de 4 semanas</span>
+        </div>
+        <div class="saldo" id="resumo-serie-ativa"></div>
+      </section>
+
+      <section class="folha" aria-label="Custos que definem o pedido">
+        <div class="cab" style="margin-bottom:0;flex-wrap:nowrap">
+          <h2>Quanto custa errar uma unidade</h2>
+          <button type="button" class="btn" id="btn-reset-sim">Restaurar</button>
+        </div>
+        <p class="nota">Mexa no custo e o pedido sobe ou desce no gráfico.</p>
+        <div class="sim-presets" id="sim-presets" role="group" aria-label="Situações prontas">
+          <button type="button" class="btn btn-ativo" data-preset="padrao">Padrão</button>
+          <button type="button" class="btn" data-preset="ruptura_cara">Faltar custa mais</button>
+          <button type="button" class="btn" data-preset="descarte_caro">Sobrar custa mais</button>
+          <button type="button" class="btn" data-preset="capital_restrito">Estoque limitado a 92%</button>
+        </div>
+        <div id="sim-perfis"></div>
+        <div class="sim-teto-caixa">
+          <div class="sim-teto-linha">
+            <label for="slider-teto-estoque" style="font-weight:600;font-size:14px">Limite de estoque</label>
+            <span id="val-teto-estoque" class="nota"></span>
+          </div>
+          <input type="range" id="slider-teto-estoque" min="80" max="100" step="1" value="100">
+        </div>
+        <p class="nota" id="aviso-premissa" style="border-top:1px solid var(--regua);padding-top:10px;margin-top:8px"></p>
+      </section>
+    </div>
+
+    <div class="linha tres">
+      <section class="folha" aria-label="Custo por nível de pedido">
+        <h2 id="titulo-curva"></h2>
+        <p class="nota" id="nota-curva"></p>
+        <div class="grafico-caixa" id="grafico-curva"></div>
+        <div class="legenda-inline">
+          <span class="legenda-item"><i style="width:12px;height:12px;background:var(--falta)"></i>custo do que faltou</span>
+          <span class="legenda-item"><i style="width:12px;height:12px;background:var(--sobra)"></i>custo do que sobrou</span>
+          <span class="legenda-item"><i style="width:16px;height:0;border-top:2px dashed var(--tinta)"></i>média de 4 semanas</span>
+        </div>
+      </section>
+      <section class="folha" aria-label="Comparação entre jeitos de pedir">
+        <h2>Quatro jeitos de fazer o mesmo pedido</h2>
+        <div class="sim-resumo" id="sim-resumo"></div>
+        <div id="tabela-politicas"></div>
+        <div class="rodape-bloco">
+          <span id="status-conferencia"></span>
+          <span id="rodape-obs-backtest"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="folha" style="margin-bottom:18px" aria-label="Economia por categoria">
+      <div class="cab">
+        <div>
+          <h2 id="titulo-tabela-familias"></h2>
+          <p class="nota">Clique numa categoria para ver o pedido dela no gráfico de cima. Custos no padrão da base.</p>
+        </div>
+        <div class="controles-linha">
+          <select id="filtro-perfil-familia" aria-label="Filtrar por tipo de produto"></select>
+          <input type="search" id="busca-familia" placeholder="Buscar categoria" aria-label="Buscar categoria">
+        </div>
+      </div>
+      <div class="tabela-wrap" style="max-height:470px" tabindex="0" role="region" aria-label="Tabela de categorias">
+        <table id="tabela-familias">
+          <thead><tr>
+            <th class="ordenavel" data-col="familia"><button>Categoria</button></th>
+            <th class="ordenavel" data-col="perfil"><button>Tipo</button></th>
+            <th class="num ordenavel" data-col="demanda_real"><button>Vendeu (un.)</button></th>
+            <th class="num ordenavel" data-col="wape_baseline"><button>Erro da média</button></th>
+            <th class="num ordenavel" data-col="wape_lgbm"><button>Erro do modelo</button></th>
+            <th class="num ordenavel" data-col="quantil_otimo"><button>Nível do pedido</button></th>
+            <th class="num ordenavel" data-col="custo_baseline"><button>Custo pela média</button></th>
+            <th class="num ordenavel" data-col="custo_newsvendor"><button>Custo pelo modelo</button></th>
+            <th class="num ordenavel" data-col="economia_vs_baseline" aria-sort="descending"><button>Economia</button></th>
+            <th class="num ordenavel" data-col="economia_vs_baseline_pct"><button>Economia em %</button></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="rodape-bloco"><span id="rodape-fonte-familias"></span><span id="contagem-familias"></span></div>
+    </section>
+
+    <div class="linha tres">
+      <section class="folha" aria-label="Calibração">
+        <h2>Quando o modelo diz 80%, acontece 80%?</h2>
+        <p class="nota">Parcela dos dias em que a venda ficou dentro do nível previsto. Em cima da linha tracejada, acertou.</p>
+        <div class="grafico-caixa" id="grafico-calibracao"></div>
+        <h3 style="margin:14px 0 4px">Erro em cada período de teste</h3>
+        <div class="tabela-wrap">
+          <table id="tabela-metricas">
+            <thead><tr><th>Modelo</th><th>Período</th><th class="num">Erro (WAPE)</th><th class="num">RMSLE</th><th class="num">Erro médio (un.)</th><th class="num">Viés</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="folha" aria-label="O que pesa na previsão">
+        <div class="cab">
+          <div>
+            <h2>O que pesa na previsão</h2>
+            <p class="nota" id="rodape-shap"></p>
+          </div>
+        </div>
+        <div class="controles-linha" id="filtros-shap" style="margin-bottom:8px"></div>
+        <div class="grafico-caixa" id="grafico-shap"></div>
+      </section>
+    </div>
+
+    <section class="folha" aria-label="Mudança nos dados">
+      <h2>Os dados do teste ainda se parecem com os do treino?</h2>
+      <p class="nota" id="legenda-drift"></p>
+      <div class="tabela-wrap" style="margin-top:8px">
+        <table id="tabela-drift">
+          <thead><tr><th>Variável</th><th class="num">Média antes</th><th class="num">Média no teste</th><th class="num">Variação</th><th class="num">PSI</th><th class="num">KS</th><th>Leitura</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="visao-csv" hidden>
+    <header style="margin-bottom:16px">
+      <h1>Teste com as suas vendas</h1>
+      <p class="nota" style="max-width:96ch;font-size:14px;margin-top:4px">O cálculo roda neste navegador e o arquivo não sai do computador. Aqui a previsão usa a média por dia da semana e o histórico de erros; para treinar o LightGBM na sua base, baixe a configuração e rode o comando no fim da página.</p>
+    </header>
+    <section class="folha" style="margin-bottom:18px">
+      <div class="cab">
+        <div>
+          <h2>Escolha o arquivo</h2>
+          <p class="nota">Precisa de data (<code>AAAA-MM-DD</code>), categoria e quantidade vendida por dia. Loja é opcional.</p>
+        </div>
+        <div class="controles-linha">
+          <button type="button" class="btn" id="btn-exemplo-farmacia">Exemplo de farmácia</button>
+          <button type="button" class="btn" id="btn-exemplo-moda">Exemplo de moda</button>
+        </div>
+      </div>
+      <div class="zona-upload" id="zona-upload">
+        <div>
+          <strong id="status-arquivo-csv">Arraste um arquivo .csv para cá</strong>
+          <div class="nota" id="detalhe-arquivo-csv">Separado por vírgula ou ponto e vírgula, com 35 dias ou mais. O ideal são 60 por categoria.</div>
+        </div>
+        <input type="file" id="input-arquivo-csv" accept=".csv,text/csv" hidden>
+        <button type="button" class="btn btn-ativo" id="btn-escolher-csv">Escolher arquivo</button>
+      </div>
+      <div id="erro-csv" class="erro-inline" role="alert" hidden></div>
+      <div id="config-csv-bloco" hidden>
+        <div class="mapa-colunas-grid">
+          <div class="campo-form"><label for="map-col-data">Coluna da data</label><select id="map-col-data"></select></div>
+          <div class="campo-form"><label for="map-col-unidade">Coluna da loja</label><select id="map-col-unidade"></select></div>
+          <div class="campo-form"><label for="map-col-categoria">Coluna da categoria</label><select id="map-col-categoria"></select></div>
+          <div class="campo-form"><label for="map-col-demanda">Coluna da quantidade</label><select id="map-col-demanda"></select></div>
+          <div class="campo-form"><label for="csv-moeda">Moeda</label><input type="text" id="csv-moeda" value="R$" maxlength="4"></div>
+          <div class="campo-form"><label for="csv-cu-padrao">Custo de faltar uma</label><input type="number" id="csv-cu-padrao" value="4.00" step="0.1" min="0.1"></div>
+          <div class="campo-form"><label for="csv-co-padrao">Custo de sobrar uma</label><input type="number" id="csv-co-padrao" value="1.00" step="0.1" min="0.05"></div>
+        </div>
+        <div class="controles-linha">
+          <button type="button" class="btn btn-ativo" id="btn-calcular-csv">Calcular</button>
+          <button type="button" class="btn" id="btn-baixar-config-csv">Baixar configuração</button>
+          <span class="estado atencao" id="selo-origem-csv" hidden>Dados fictícios, gerados com semente fixa</span>
+        </div>
+      </div>
+    </section>
+    <div id="resultado-csv-bloco" hidden>
+      <p class="frase" id="csv-kpis" style="margin:0 0 16px"></p>
+      <div class="linha linha-csv">
+        <section class="folha">
+          <h2>Resultado por categoria</h2>
+          <p class="nota">Mude o custo de uma categoria e a conta refaz na hora.</p>
+          <div class="tabela-wrap" style="margin-top:8px">
+            <table id="tabela-csv-categorias">
+              <thead><tr><th>Categoria</th><th class="num">Faltar custa</th><th class="num">Sobrar custa</th><th class="num">Nível do pedido</th><th class="num">Vendeu</th><th class="num">Custo pela média</th><th class="num">Custo com o nível</th><th class="num">Economia</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="folha">
+          <h2>Treinar o modelo completo na sua base</h2>
+          <p class="nota" style="margin:4px 0 12px">Com o Python do repositório, este comando treina o LightGBM com o arquivo de configuração baixado e acrescenta a sua base a este painel.</p>
+          <div class="bloco-cli" id="comando-cli-csv"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="dica" hidden></div>
+<script type="application/json" id="dados-painel">__JSON_DADOS__</script>
+<script>
+(function () {
+  "use strict";
+
+  const PACOTE = JSON.parse(document.getElementById("dados-painel").textContent);
+  const CENARIOS = Array.isArray(PACOTE.cenarios) ? PACOTE.cenarios : [PACOTE];
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  const casas = (n) => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: n, maximumFractionDigits: n });
+  const fmtInt = casas(0), fmtDec1 = casas(1), fmtDec2 = casas(2), fmtDec3 = casas(3), fmtMoedaNum = casas(0);
+
+  const COR = { pedido: "#14609B", falta: "#B5402F", sobra: "#C28A1E", tinta: "#18222B", sec: "#56636D", regua: "#E8ECEE" };
+  const FAIXAS = [["p50", "p70", "#A9C8DB"], ["p70", "p80", "#BDD5E3"], ["p80", "p90", "#D1E2EC"], ["p90", "p95", "#E3EDF3"]];
+  const NIVEIS = [["p50", 0.5], ["p70", 0.7], ["p80", 0.8], ["p90", 0.9], ["p95", 0.95]];
+  const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+  const NOMES_MODELOS = {
+    baseline_sazonal: "Média de 4 semanas",
+    lgbm_ponto: "LightGBM, um número só",
+    lgbm_quantilico_p50: "LightGBM por faixas (P50)",
+  };
+
+  // As bases públicas trazem a categoria em inglês; a tradução é só da tela.
+  const PT = {
+    "GROCERY I": "Mercearia", "GROCERY II": "Mercearia, linha 2", "CLEANING": "Limpeza", "BEVERAGES": "Bebidas", "PRODUCE": "Hortifrúti",
+    "HOME CARE": "Cuidados com a casa", "PERSONAL CARE": "Higiene pessoal", "SCHOOL AND OFFICE SUPPLIES": "Papelaria", "POULTRY": "Aves",
+    "BREAD/BAKERY": "Padaria", "DAIRY": "Laticínios", "MEATS": "Carnes", "DELI": "Frios e rotisseria", "LIQUOR,WINE,BEER": "Bebidas alcoólicas",
+    "FROZEN FOODS": "Congelados", "EGGS": "Ovos", "HOME AND KITCHEN I": "Casa e cozinha", "HOME AND KITCHEN II": "Casa e cozinha, linha 2",
+    "PREPARED FOODS": "Pratos prontos", "LINGERIE": "Roupa íntima", "PLAYERS AND ELECTRONICS": "Eletrônicos", "LAWN AND GARDEN": "Jardim",
+    "CELEBRATION": "Festas", "BEAUTY": "Beleza", "AUTOMOTIVE": "Automotivo", "LADIESWEAR": "Moda feminina", "MAGAZINES": "Revistas",
+    "PET SUPPLIES": "Pet", "SEAFOOD": "Peixaria", "HARDWARE": "Ferragens", "HOME APPLIANCES": "Eletrodomésticos", "BABY CARE": "Bebês", "BOOKS": "Livros",
+    "FOODS_1": "Alimentos 1", "FOODS_2": "Alimentos 2", "FOODS_3": "Alimentos 3", "HOUSEHOLD_1": "Casa 1", "HOUSEHOLD_2": "Casa 2",
+    "HOBBIES_1": "Lazer 1", "HOBBIES_2": "Lazer 2",
+  };
+  const nomeCat = (f) => PT[f] || f;
+  const nomeVariavel = (r) => r.replace(/^Média mesmo dia da semana.*/, "Média do mesmo dia da semana")
+    .replace(/^Média móvel (\d+)d \(lag 14d\)$/, "Média de $1 dias, até 14 dias antes")
+    .replace(/^Vendas t-(\d+)d$/, "Venda de $1 dias antes")
+    .replace("Média itens em promoção (7d)", "Itens em promoção, média de 7 dias")
+    .replace(" (lag 14d)", ", 14 dias antes");
+  const semTravessao = (t) => String(t || "").replace(/ — /g, ": ").replace(/ · /g, ", ");
+
+  let idxCenarioAtivo = 0;
+  let modoVisao = "cenario"; // "cenario" | "csv"
+  let estadoSim = {};
+  let tetoEstoquePct = 100;
+  let perfilShapAtivo = "global";
+  let serieAtiva = null;
+  let ordemCol = "economia_vs_baseline";
+  let ordemAsc = false;
+
+  const cenarioAtual = () => CENARIOS[idxCenarioAtivo];
+  const metaAtual = () => cenarioAtual().metadados_cenario || {};
+  const moedaAtual = () => metaAtual().moeda || "$";
+  const unidadeAtual = () => metaAtual().unidade_demanda || "un.";
+  const fmtDinheiro = (v) => `${v < 0 ? "−" : ""}${moedaAtual()} ${fmtMoedaNum.format(Math.abs(v))}`;
+  const fmtPct = (fracao, n = 1) => casas(n).format(fracao * 100) + "%";
+  const fmtSinalPct = (pct, n = 1) => (pct > 0 ? "+" : pct < 0 ? "−" : "") + casas(n).format(Math.abs(pct)) + "%";
+  const rotuloPerfil = (cenario, chave) => (cenario.perfis_economicos[chave] || {}).rotulo || chave;
+  const dataBr = (iso) => { const [a, m, d] = iso.split("-"); return `${d}/${m}/${a}`; };
+  const diaMes = (iso) => { const [, m, d] = iso.split("-"); return `${d}/${m}`; };
+
+  // Bases
+  function montarBarraCenarios() {
+    const grupo = $("botoes-cenarios");
+    grupo.innerHTML = CENARIOS.map((cen, i) => {
+      const ativa = modoVisao === "cenario" && i === idxCenarioAtivo;
+      return `<button type="button" class="aba-cenario${ativa ? " ativa" : ""}" data-cenario-idx="${i}"${ativa ? ' aria-current="page"' : ""}>${esc(semTravessao((cen.metadados_cenario || {}).titulo) || `Base ${i + 1}`)}</button>`;
+    }).join("") + `<button type="button" id="aba-testar-csv" class="aba-cenario${modoVisao === "csv" ? " ativa" : ""}">Testar seu CSV</button>`;
+    grupo.querySelectorAll("[data-cenario-idx]").forEach(b => b.addEventListener("click", () => {
+      modoVisao = "cenario";
+      idxCenarioAtivo = Number(b.dataset.cenarioIdx);
+      alternarVisao();
+      carregarCenarioAtivo();
+    }));
+    $("aba-testar-csv").addEventListener("click", () => { modoVisao = "csv"; alternarVisao(); });
+  }
+
+  function alternarVisao() {
+    $("visao-cenario").hidden = modoVisao !== "cenario";
+    $("visao-csv").hidden = modoVisao !== "csv";
+    montarBarraCenarios();
+  }
+
+  // Contas do pedido
+  function restaurarEstadoSim(cenario) {
+    estadoSim = {};
+    for (const [k, p] of Object.entries(cenario.perfis_economicos)) estadoSim[k] = { cu: p.custo_ruptura, co: p.custo_excesso };
+    tetoEstoquePct = 100;
+    $("slider-teto-estoque").value = "100";
+    marcarPresetAtivo("padrao");
+  }
+
+  function marcarPresetAtivo(nome) {
+    document.querySelectorAll("#sim-presets button").forEach(b => {
+      b.classList.toggle("btn-ativo", b.dataset.preset === nome);
+      b.setAttribute("aria-pressed", String(b.dataset.preset === nome));
+    });
+  }
+
+  function buscarCurvaQuantil(curva, q) {
+    const qLim = Math.min(0.95, Math.max(0.50, q));
+    const idxBaixo = Math.floor(qLim * 100) / 100;
+    const idxAlto = Math.min(0.95, Math.ceil(qLim * 100) / 100);
+    const p0 = curva[idxBaixo.toFixed(2)] || curva["0.50"];
+    const p1 = curva[idxAlto.toFixed(2)] || p0;
+    const ped0 = p0.length >= 3 ? p0[2] : 0;
+    const ped1 = p1.length >= 3 ? p1[2] : ped0;
+    if (idxAlto === idxBaixo) return [p0[0], p0[1], ped0];
+    const peso = (qLim - idxBaixo) / (idxAlto - idxBaixo);
+    return [p0[0] + (p1[0] - p0[0]) * peso, p0[1] + (p1[1] - p0[1]) * peso, ped0 + (ped1 - ped0) * peso];
+  }
+
+  function estaNoPadraoSim(cenario) {
+    if (tetoEstoquePct < 100) return false;
+    return Object.entries(cenario.perfis_economicos).every(([k, p]) =>
+      Math.abs(estadoSim[k].cu - p.custo_ruptura) <= 1e-6 && Math.abs(estadoSim[k].co - p.custo_excesso) <= 1e-6);
+  }
+
+  // Com limite de estoque, o corte sai primeiro de onde faltar custa menos (multiplicador de Lagrange por busca binária).
+  function resolverLagrangeEstoque(cenario, chavesPerfis) {
+    let pedidoIrrestrito = 0, pedidoMinimo = 0;
+    for (const k of chavesPerfis) {
+      const st = estadoSim[k], curva = cenario.simulador_grade[k].curva_quantil_rup_exc;
+      pedidoIrrestrito += buscarCurvaQuantil(curva, st.cu / (st.cu + st.co))[2];
+      pedidoMinimo += buscarCurvaQuantil(curva, 0.50)[2];
+    }
+    if (tetoEstoquePct >= 100 || pedidoIrrestrito <= 0) return { lambda: 0, pedidoAlvo: pedidoIrrestrito };
+    const alvo = Math.max(pedidoMinimo, pedidoIrrestrito * (tetoEstoquePct / 100));
+    let lo = 0, hi = Math.max(...chavesPerfis.map(k => estadoSim[k].cu)) * 1.5;
+    for (let it = 0; it < 28; it++) {
+      const mid = (lo + hi) / 2;
+      let soma = 0;
+      for (const k of chavesPerfis) {
+        const st = estadoSim[k];
+        soma += buscarCurvaQuantil(cenario.simulador_grade[k].curva_quantil_rup_exc, Math.max(0.50, (st.cu - mid) / (st.cu + st.co)))[2];
+      }
+      if (soma > alvo) lo = mid; else hi = mid;
+    }
+    return { lambda: (lo + hi) / 2, pedidoAlvo: alvo };
+  }
+
+  function nivelDoPerfil(chave, lambda) {
+    const st = estadoSim[chave];
+    const livre = st.cu / (st.cu + st.co);
+    return { livre, efetivo: tetoEstoquePct < 100 ? Math.max(0.50, (st.cu - lambda) / (st.cu + st.co)) : livre };
+  }
+
+  // O pedido do dia é a interpolação entre os quantis previstos, a mesma conta do pipeline.
+  function pedidoDoDia(p, q) {
+    const qLim = Math.min(0.95, Math.max(0.5, q));
+    for (let i = 1; i < NIVEIS.length; i++) {
+      const [k0, q0] = NIVEIS[i - 1], [k1, q1] = NIVEIS[i];
+      if (qLim <= q1 + 1e-9) return p[k0] + (p[k1] - p[k0]) * ((qLim - q0) / (q1 - q0));
+    }
+    return p.p95;
+  }
+
+  function montarControlesSimulador(cenario) {
+    $("sim-perfis").innerHTML = Object.keys(cenario.perfis_economicos).map(k => {
+      const st = estadoSim[k];
+      return `<div class="sim-perfil" data-perfil="${k}">
+        <button type="button" class="sim-perfil-cab" title="Ver este tipo no gráfico">
+          <span class="sim-perfil-nome">${esc(rotuloPerfil(cenario, k))}</span><span class="sim-q-badge" id="badge-q-${k}"></span>
+        </button>
+        <div class="controle"><label for="cu-${k}">Faltar uma custa</label>
+          <input class="r-falta" type="range" id="cu-${k}" min="0.5" max="8.0" step="0.1" value="${st.cu}"><strong id="val-cu-${k}"></strong></div>
+        <div class="controle"><label for="co-${k}">Sobrar uma custa</label>
+          <input class="r-sobra" type="range" id="co-${k}" min="0.1" max="5.0" step="0.05" value="${st.co}"><strong id="val-co-${k}"></strong></div>
+      </div>`;
+    }).join("");
+    $("sim-perfis").querySelectorAll(".sim-perfil").forEach(bloco => {
+      const k = bloco.dataset.perfil;
+      bloco.querySelector(".sim-perfil-cab").addEventListener("click", () => { mostrarPerfil(k); atualizarTudo(); });
+      for (const campo of ["cu", "co"]) {
+        bloco.querySelector(`#${campo}-${k}`).addEventListener("input", (e) => {
+          estadoSim[k][campo] = parseFloat(e.target.value);
+          marcarPresetAtivo("custom");
+          mostrarPerfil(k);
+          atualizarTudo();
+        });
+      }
+    });
+  }
+
+  // O gráfico sempre mostra uma categoria do tipo que a pessoa está mexendo.
+  function mostrarPerfil(k) {
+    if (serieAtiva && serieAtiva.perfil === k) return;
+    const s = cenarioAtual().series_exemplo.find(x => x.perfil === k);
+    if (s) escolherSerie(s);
+  }
+
+  function escolherSerie(s) {
+    serieAtiva = s;
+    $("seletor-serie").value = s.id;
+    document.querySelectorAll("#tabela-familias tr[data-fam]").forEach(tr => tr.classList.toggle("sel", tr.dataset.fam === s.familia));
+  }
+
+  function atualizarTudo() {
+    const cenario = cenarioAtual();
+    const chaves = Object.keys(cenario.perfis_economicos);
+    const lag = resolverLagrangeEstoque(cenario, chaves);
+    $("val-teto-estoque").textContent = tetoEstoquePct >= 100
+      ? "Sem limite: pede o que a conta mandar."
+      : `${tetoEstoquePct}% do pedido livre, ${fmtInt.format(lag.pedidoAlvo)} ${unidadeAtual()} (λ = ${fmtDec2.format(lag.lambda)})`;
+    for (const k of chaves) {
+      const { livre, efetivo } = nivelDoPerfil(k, lag.lambda);
+      $(`val-cu-${k}`).textContent = `${moedaAtual()} ${fmtDec2.format(estadoSim[k].cu)}`;
+      $(`val-co-${k}`).textContent = `${moedaAtual()} ${fmtDec2.format(estadoSim[k].co)}`;
+      const badge = $(`badge-q-${k}`);
+      badge.textContent = `pede no nível ${fmtPct(Math.min(0.95, Math.max(0.5, efetivo)))}`;
+      badge.classList.toggle("restrito", efetivo < livre - 0.005);
+      badge.closest(".sim-perfil").classList.toggle("ativo", !!serieAtiva && serieAtiva.perfil === k);
+    }
+    desenharPoliticas(cenario, chaves, lag.lambda);
+    if (serieAtiva) {
+      const q = nivelDoPerfil(serieAtiva.perfil, lag.lambda).efetivo;
+      desenharSerie(q);
+      desenharCurva(cenario, q);
+    }
+  }
+
+  // Gráfico central: um dia por coluna
+  function desenharSerie(q) {
+    const cont = $("grafico-serie"), s = serieAtiva, pts = s.pontos, un = unidadeAtual();
+    const largura = Math.max(300, Math.floor(cont.clientWidth)), altura = largura < 560 ? 300 : innerWidth > 1180 ? 500 : 392;
+    const pad = { t: 30, r: 6, b: 28, l: 52 };
+    const janelas = [...new Set(pts.map(p => p.janela))];
+    const vao = janelas.length > 1 ? (largura < 560 ? 8 : 22) : 0;
+    const passo = (largura - pad.l - pad.r - vao * (janelas.length - 1)) / pts.length;
+    const x0 = (i) => pad.l + i * passo + janelas.indexOf(pts[i].janela) * vao;
+    const dias = pts.map(p => ({ ...p, pedido: pedidoDoDia(p, q) }));
+
+    const valores = dias.flatMap(p => [p.real, p.baseline, p.p50, p.p95]);
+    let min = Math.min(...valores), max = Math.max(...valores);
+    const folga = (max - min) * 0.06 || 1;
+    min = Math.max(0, min - folga); max += folga;
+    const y = (v) => pad.t + (altura - pad.t - pad.b) * (1 - (v - min) / (max - min));
+    const passoY = (() => { const b = (max - min) / 5, e = 10 ** Math.floor(Math.log10(b)); return [1, 2, 2.5, 5, 10].map(m => m * e).find(v => v >= b); })();
+    let svg = "";
+    for (let v = Math.ceil(min / passoY) * passoY; v <= max; v += passoY) {
+      svg += `<line x1="${pad.l}" x2="${largura - pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="${COR.regua}"/><text x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="${COR.sec}">${passoY < 1 ? fmtDec1.format(v) : fmtInt.format(v)}</text>`;
+    }
+    const lc = Math.max(3, passo - 2), lb = Math.max(2, passo * 0.34);
+    let faltou = 0, sobrou = 0, diasFalta = 0, faltouMedia = 0, sobrouMedia = 0;
+    dias.forEach((p, i) => {
+      const x = x0(i), cx = x + passo / 2, falta = Math.max(0, p.real - p.pedido), sobra = Math.max(0, p.pedido - p.real);
+      faltou += falta; sobrou += sobra; if (falta > 0) diasFalta++;
+      faltouMedia += Math.max(0, p.real - p.baseline); sobrouMedia += Math.max(0, p.baseline - p.real);
+      for (const [a, b, cor] of FAIXAS) svg += `<rect x="${cx - lc / 2}" width="${lc}" y="${y(p[b])}" height="${Math.max(0, y(p[a]) - y(p[b]))}" fill="${cor}"/>`;
+      const topo = y(Math.max(p.real, p.pedido)), base = y(Math.min(p.real, p.pedido));
+      svg += `<rect x="${cx - lb / 2}" width="${lb}" y="${topo}" height="${Math.max(0, base - topo)}" fill="${falta > 0 ? COR.falta : COR.sobra}"/>`;
+      svg += `<line x1="${cx - lc / 2}" x2="${cx + lc / 2}" y1="${y(p.baseline)}" y2="${y(p.baseline)}" stroke="#7B8891" stroke-width="1.6" stroke-dasharray="2 2"/>`;
+      svg += `<line x1="${cx - lc / 2}" x2="${cx + lc / 2}" y1="${y(p.pedido)}" y2="${y(p.pedido)}" stroke="${COR.pedido}" stroke-width="3"/>`;
+      svg += `<circle cx="${cx}" cy="${y(p.real)}" r="${Math.min(4.5, Math.max(2, passo * 0.2))}" fill="${COR.tinta}" stroke="#fff" stroke-width="1"/>`;
+      svg += `<rect data-dia="${i}" x="${x}" width="${passo}" y="${pad.t}" height="${altura - pad.t - pad.b}" fill="transparent"/>`;
+      const n = i - dias.findIndex(d => d.janela === p.janela);
+      if (n % 7 === 0) svg += `<text x="${x + 1}" y="${altura - 9}" font-size="12" fill="${COR.sec}">${diaMes(p.data)}</text>`;
+    });
+    janelas.forEach((j, k) => {
+      const i0 = dias.findIndex(d => d.janela === j), n = dias.filter(d => d.janela === j).length;
+      svg += `<line x1="${x0(i0)}" x2="${x0(i0) + n * passo}" y1="20" y2="20" stroke="${COR.tinta}"/><text x="${x0(i0)}" y="13" font-size="12" font-weight="600" fill="${COR.tinta}">${largura < 560 ? k + 1 : `${k + 1}º teste`}</text>`;
+    });
+    cont.innerHTML = `<svg viewBox="0 0 ${largura} ${altura}" height="${altura}" role="img" aria-label="Pedido e venda real por dia de ${esc(nomeCat(s.familia))}">${svg}</svg>`;
+
+    cont.querySelectorAll("[data-dia]").forEach(r => {
+      r.addEventListener("mousemove", (e) => {
+        const p = dias[r.dataset.dia], dif = p.pedido - p.real, st = estadoSim[s.perfil];
+        mostrarDica(e, `<b>${SEMANA[new Date(p.data + "T12:00:00").getDay()]}, ${dataBr(p.data)}</b><table>
+          <tr><td>Pedido</td><td>${fmtInt.format(p.pedido)}</td></tr><tr><td>Vendeu</td><td>${fmtInt.format(p.real)}</td></tr>
+          <tr><td>${dif >= 0 ? "Sobrou" : "Faltou"}</td><td>${fmtInt.format(Math.abs(dif))}</td></tr>
+          <tr><td>Custo do erro</td><td>${fmtDinheiro(dif >= 0 ? dif * st.co : -dif * st.cu)}</td></tr>
+          <tr><td>Média de 4 semanas</td><td>${fmtInt.format(p.baseline)}</td></tr>
+          <tr><td>Itens em promoção</td><td>${fmtInt.format(p.promocao)}</td></tr></table>`);
+      });
+      r.addEventListener("mouseleave", esconderDica);
+    });
+
+    const st = estadoSim[s.perfil];
+    const custo = faltou * st.cu + sobrou * st.co, custoMedia = faltouMedia * st.cu + sobrouMedia * st.co;
+    $("titulo-serie").textContent = `${nomeCat(s.familia)}, loja ${s.loja_id}: ${diasFalta === 0 ? "nenhum dia" : diasFalta === 1 ? "1 dia" : `${diasFalta} dias`} de falta em ${dias.length}`;
+    $("legenda-serie").textContent = `${rotuloPerfil(cenarioAtual(), s.perfil)}. A loja que mais vende a categoria, em ${janelas.length} períodos que o modelo não viu no treino.`;
+    $("resumo-serie-ativa").innerHTML = `
+      <div><span class="nota"><i class="marca" style="background:${COR.falta}"></i>Faltou</span><b>${fmtInt.format(faltou)} ${un}</b><span class="nota">pela média, ${fmtInt.format(faltouMedia)}</span></div>
+      <div><span class="nota"><i class="marca" style="background:${COR.sobra}"></i>Sobrou</span><b>${fmtInt.format(sobrou)} ${un}</b><span class="nota">pela média, ${fmtInt.format(sobrouMedia)}</span></div>
+      <div><span class="nota">Custo dos erros</span><b>${fmtDinheiro(custo)}</b><span class="nota">pela média, ${fmtDinheiro(custoMedia)}</span></div>`;
+  }
+
+  // Custo total de cada nível de pedido, medido no teste
+  function desenharCurva(cenario, q) {
+    const k = serieAtiva.perfil, st = estadoSim[k], grade = cenario.simulador_grade[k];
+    const pts = Object.entries(grade.curva_quantil_rup_exc).map(([a, v]) => ({ q: Number(a), falta: v[0] * st.cu, sobra: v[1] * st.co })).sort((a, b) => a.q - b.q);
+    const custoMedia = grade.baseline_rup_exc[0] * st.cu + grade.baseline_rup_exc[1] * st.co;
+    const minimo = pts.reduce((a, b) => (b.falta + b.sobra < a.falta + a.sobra ? b : a));
+    const qLim = Math.min(0.95, Math.max(0.5, q));
+    const [r, e] = buscarCurvaQuantil(grade.curva_quantil_rup_exc, qLim);
+    const atual = r * st.cu + e * st.co;
+
+    const cont = $("grafico-curva"), largura = Math.max(300, Math.floor(cont.clientWidth)), altura = 268;
+    const pad = { t: 30, r: 14, b: 40, l: 14 };
+    const max = Math.max(custoMedia, ...pts.map(p => p.falta + p.sobra)) * 1.04;
+    const x = (v) => pad.l + ((v - 0.5) / 0.45) * (largura - pad.l - pad.r);
+    const y = (v) => pad.t + (altura - pad.t - pad.b) * (1 - v / max);
+    const area = (a, b) => pts.map(p => `${x(p.q)},${y(a(p))}`).join(" ") + " " + [...pts].reverse().map(p => `${x(p.q)},${y(b(p))}`).join(" ");
+    const qx = x(qLim), ancora = qx > largura * 0.72 ? "end" : qx < largura * 0.28 ? "start" : "middle";
+    let svg = `<polygon points="${area(p => p.sobra, () => 0)}" fill="${COR.sobra}" fill-opacity=".85"/>
+      <polygon points="${area(p => p.sobra + p.falta, p => p.sobra)}" fill="${COR.falta}" fill-opacity=".85"/>
+      <polyline points="${pts.map(p => `${x(p.q)},${y(p.sobra)}`).join(" ")}" fill="none" stroke="#fff" stroke-width="2"/>
+      <line x1="${pad.l}" x2="${largura - pad.r}" y1="${y(custoMedia)}" y2="${y(custoMedia)}" stroke="${COR.tinta}" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <line x1="${pad.l}" x2="${largura - pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="${COR.tinta}"/>
+      <line x1="${qx}" x2="${qx}" y1="20" y2="${y(0)}" stroke="${COR.pedido}" stroke-width="3"/>
+      <text x="${qx}" y="14" text-anchor="${ancora}" font-size="13" font-weight="600" fill="${COR.tinta}">${fmtDinheiro(atual)}</text>`;
+    for (const v of [0.5, 0.6, 0.7, 0.8, 0.9]) svg += `<text x="${x(v)}" y="${altura - 22}" text-anchor="${v === 0.5 ? "start" : "middle"}" font-size="12" fill="${COR.sec}">${Math.round(v * 100)}%</text>`;
+    svg += `<text x="${pad.l}" y="${altura - 5}" font-size="12" fill="${COR.sec}">nível do pedido: em quantos dias de cada 100 ele cobre a venda</text>
+      <rect id="alvo-curva" x="${pad.l}" y="${pad.t}" width="${largura - pad.l - pad.r}" height="${altura - pad.t - pad.b}" fill="transparent"/>`;
+    cont.innerHTML = `<svg viewBox="0 0 ${largura} ${altura}" height="${altura}" role="img" aria-label="Custo total por nível de pedido">${svg}</svg>`;
+    const alvo = $("alvo-curva");
+    alvo.addEventListener("mousemove", (ev) => {
+      const cx = alvo.getBoundingClientRect(), v = 0.5 + ((ev.clientX - cx.left) / cx.width) * 0.45;
+      const p = pts.reduce((a, b) => (Math.abs(b.q - v) < Math.abs(a.q - v) ? b : a));
+      mostrarDica(ev, `<b>Nível ${Math.round(p.q * 100)}%</b><table><tr><td>Faltou</td><td>${fmtDinheiro(p.falta)}</td></tr><tr><td>Sobrou</td><td>${fmtDinheiro(p.sobra)}</td></tr><tr><td>Total</td><td>${fmtDinheiro(p.falta + p.sobra)}</td></tr></table>`);
+    });
+    alvo.addEventListener("mouseleave", esconderDica);
+
+    $("titulo-curva").textContent = `${rotuloPerfil(cenario, k)}: o custo de pedir pouco e de pedir muito`;
+    $("nota-curva").textContent = `A conta manda pedir no nível ${fmtPct(qLim)}. No teste, o menor custo ficou no nível ${Math.round(minimo.q * 100)}%${tetoEstoquePct < 100 ? ", sem contar o limite de estoque" : ""}.`;
+  }
+
+  function desenharPoliticas(cenario, chaves, lambda) {
+    const fin = {};
+    for (const r of cenario.financeiro_politicas) fin[`${r.politica}__${r.perfil}`] = r;
+    const zero = () => ({ rupUn: 0, falta: 0, sobra: 0 });
+    const ac = { media: zero(), ponto: zero(), q80: zero(), modelo: zero() };
+    const somar = (alvo, rup, exc, st) => { alvo.rupUn += rup; alvo.falta += rup * st.cu; alvo.sobra += exc * st.co; };
+    const ehPadrao = estaNoPadraoSim(cenario);
+    let demanda = 0;
+    for (const k of chaves) {
+      const st = estadoSim[k], grade = cenario.simulador_grade[k];
+      demanda += grade.demanda_real;
+      somar(ac.media, ...grade.baseline_rup_exc.slice(0, 2), st);
+      somar(ac.ponto, ...grade.ponto_rup_exc.slice(0, 2), st);
+      somar(ac.q80, ...grade.curva_quantil_rup_exc["0.80"].slice(0, 2), st);
+      const reg = fin[`lgbm_quantilico_newsvendor__${k}`];
+      if (ehPadrao && reg) {
+        ac.modelo.rupUn += reg.unidades_ruptura;
+        ac.modelo.falta += reg.custo_ruptura_total;
+        ac.modelo.sobra += reg.custo_excesso_total;
+      } else {
+        const [r, e] = buscarCurvaQuantil(grade.curva_quantil_rup_exc, nivelDoPerfil(k, lambda).efetivo);
+        somar(ac.modelo, r, e, st);
+      }
+    }
+    const total = (o) => o.falta + o.sobra;
+    const base = total(ac.media), nosso = total(ac.modelo);
+    const linhas = [
+      ["Média de 4 semanas", ac.media],
+      ["LightGBM, um número só", ac.ponto],
+      ["Sempre no nível 80%", ac.q80],
+      [tetoEstoquePct < 100 ? `Pelo custo, limite de ${tetoEstoquePct}%` : "Pelo custo de cada tipo", ac.modelo],
+    ];
+    const max = Math.max(...linhas.map(l => total(l[1])));
+    $("sim-resumo").innerHTML = `
+      <div><div class="rot">Pelo custo de cada tipo</div><div class="val">${fmtDinheiro(nosso)}</div></div>
+      <div><div class="rot">${base >= nosso ? "Economia sobre a média" : "A mais que a média"}</div><div class="val">${fmtDinheiro(Math.abs(base - nosso))}</div></div>
+      <div><div class="rot">${total(ac.ponto) >= nosso ? "Economia sobre um número só" : "A mais que um número só"}</div><div class="val">${fmtDinheiro(Math.abs(total(ac.ponto) - nosso))}</div></div>`;
+    $("tabela-politicas").innerHTML = linhas.map(([nome, o], i) => {
+      const t = total(o), dif = base > 0 ? ((t - base) / base) * 100 : 0;
+      return `<div class="politica${i === 3 ? " nossa" : ""}">
+        <div>${nome}<small>atende ${fmtPct(demanda > 0 ? Math.max(0, 1 - o.rupUn / demanda) : 1)} da procura</small></div>
+        <div class="pilha" data-pol="${i}"><i style="width:${(o.falta / max) * 100}%;background:${COR.falta}"></i><i style="width:${(o.sobra / max) * 100}%;background:${COR.sobra}"></i></div>
+        <div class="tot">${fmtDinheiro(t)}<small>${i === 0 ? "referência" : fmtSinalPct(dif)}</small></div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("#tabela-politicas .pilha").forEach(el => {
+      const o = linhas[el.dataset.pol][1];
+      el.addEventListener("mousemove", (e) => mostrarDica(e, `<b>${linhas[el.dataset.pol][0]}</b><table><tr><td>Faltou</td><td>${fmtDinheiro(o.falta)}</td></tr><tr><td>Sobrou</td><td>${fmtDinheiro(o.sobra)}</td></tr></table>`));
+      el.addEventListener("mouseleave", esconderDica);
+    });
+  }
+
+  function aplicarPreset(nome) {
+    const cenario = cenarioAtual(), chaves = Object.keys(cenario.perfis_economicos);
+    restaurarEstadoSim(cenario);
+    if (nome === "ruptura_cara") {
+      for (const k of chaves) {
+        estadoSim[k].cu = Math.min(8.0, Number((estadoSim[k].cu * 1.5).toFixed(1)));
+        estadoSim[k].co = Math.max(0.1, Number((estadoSim[k].co * 0.8).toFixed(2)));
+      }
+    } else if (nome === "descarte_caro") {
+      for (const k of chaves) estadoSim[k].co = Math.min(5.0, Number((estadoSim[k].co * 1.6).toFixed(2)));
+    } else if (nome === "capital_restrito") {
+      tetoEstoquePct = 92;
+      $("slider-teto-estoque").value = "92";
+    }
+    marcarPresetAtivo(nome);
+    montarControlesSimulador(cenario);
+    atualizarTudo();
+  }
+
+  document.querySelectorAll("#sim-presets button").forEach(btn => btn.addEventListener("click", () => aplicarPreset(btn.dataset.preset)));
+  $("slider-teto-estoque").addEventListener("input", (e) => {
+    tetoEstoquePct = parseInt(e.target.value, 10);
+    marcarPresetAtivo("custom");
+    atualizarTudo();
+  });
+  $("btn-reset-sim").addEventListener("click", () => aplicarPreset("padrao"));
+
+  // Confiança
+  function desenharCalibracao() {
+    const cont = $("grafico-calibracao"), cal = cenarioAtual().calibracao_quantis;
+    const largura = Math.max(300, Math.floor(cont.clientWidth)), altura = 250;
+    const pad = { t: 14, r: 60, b: 40, l: 48 };
+    const min = 0.45;
+    const x = (v) => pad.l + ((v - min) / (1 - min)) * (largura - pad.l - pad.r);
+    const y = (v) => pad.t + (altura - pad.t - pad.b) * (1 - (v - min) / (1 - min));
+    let svg = "";
+    for (const m of [0.5, 0.6, 0.7, 0.8, 0.9, 1]) {
+      svg += `<line x1="${pad.l}" x2="${largura - pad.r}" y1="${y(m)}" y2="${y(m)}" stroke="${COR.regua}"/><text x="${pad.l - 8}" y="${y(m) + 4}" text-anchor="end" font-size="12" fill="${COR.sec}">${m * 100}%</text>`;
+    }
+    svg += `<line x1="${x(min)}" y1="${y(min)}" x2="${x(1)}" y2="${y(1)}" stroke="#7B8891" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <polyline points="${cal.map(c => `${x(c.quantil_nominal)},${y(c.cobertura_empirica_ativos)}`).join(" ")}" fill="none" stroke="${COR.pedido}" stroke-width="2"/>`;
+    for (const c of cal) {
+      const cx = x(c.quantil_nominal), cy = y(c.cobertura_empirica_ativos);
+      svg += `<circle cx="${cx}" cy="${cy}" r="5" fill="${COR.pedido}" stroke="#fff" stroke-width="2"/>
+        <text x="${cx + 9}" y="${cy + 15}" font-size="12.5" font-weight="600" fill="${COR.tinta}">${fmtPct(c.cobertura_empirica_ativos)}</text>
+        <text x="${cx}" y="${altura - 22}" text-anchor="middle" font-size="12" fill="${COR.sec}">${Math.round(c.quantil_nominal * 100)}%</text>`;
+    }
+    svg += `<text x="${pad.l}" y="${altura - 5}" font-size="12" fill="${COR.sec}">nível que o modelo prometeu</text>`;
+    cont.innerHTML = `<svg viewBox="0 0 ${largura} ${altura}" height="${altura}" role="img" aria-label="Nível prometido e nível medido">${svg}</svg>`;
+  }
+
+  function desenharShap() {
+    const cenario = cenarioAtual(), cont = $("grafico-shap");
+    const lista = perfilShapAtivo === "global" ? cenario.shap.global_top12 : (cenario.shap.por_perfil_top6[perfilShapAtivo] || cenario.shap.global_top12);
+    const max = Math.max(0.001, ...lista.map(d => d.shap_medio_abs));
+    const largura = Math.max(300, Math.floor(cont.clientWidth)), estreito = largura < 520;
+    const passo = estreito ? 44 : 38, esq = estreito ? 0 : 250, util = largura - esq - 62;
+    const svg = lista.map((d, i) => {
+      const yy = i * passo, w = Math.max(2, (d.shap_medio_abs / max) * util), yb = estreito ? yy + 20 : yy + 9;
+      return `<text x="0" y="${estreito ? yy + 14 : yy + 23}" font-size="13" fill="${COR.tinta}">${esc(nomeVariavel(d.rotulo))}</text>
+        <rect x="${esq}" y="${yb}" width="${w}" height="18" fill="${COR.pedido}" fill-opacity="${i < 3 ? 1 : 0.55}"/>
+        <text x="${esq + w + 7}" y="${yb + 14}" font-size="13" font-weight="600" fill="${COR.tinta}">${fmtDec1.format(d.participacao_pct)}%</text>`;
+    }).join("");
+    const altura = lista.length * passo + 4;
+    cont.innerHTML = `<svg viewBox="0 0 ${largura} ${altura}" height="${altura}" role="img" aria-label="Peso de cada variável na previsão">${svg}</svg>`;
+    $("rodape-shap").textContent = `Parcela da previsão explicada por cada variável (SHAP), em ${fmtInt.format(cenario.shap.amostra_observacoes)} previsões do último teste.`;
+  }
+
+  function renderizarTabelaFamilias() {
+    const cenario = cenarioAtual(), perfil = $("filtro-perfil-familia").value, termo = $("busca-familia").value.trim().toLowerCase();
+    const lista = cenario.por_familia.filter(f => (perfil === "todos" || f.perfil === perfil)
+      && (!termo || f.familia.toLowerCase().includes(termo) || nomeCat(f.familia).toLowerCase().includes(termo)));
+    const valor = (f) => ordemCol === "familia" ? nomeCat(f.familia) : ordemCol === "perfil" ? rotuloPerfil(cenario, f.perfil) : f[ordemCol];
+    lista.sort((a, b) => {
+      const va = valor(a), vb = valor(b);
+      const d = typeof va === "string" ? va.localeCompare(vb, "pt-BR") : va - vb;
+      return ordemAsc ? d : -d;
+    });
+    const maxPct = Math.max(1, ...cenario.por_familia.map(f => Math.abs(f.economia_vs_baseline_pct)));
+    const barra = (v) => {
+      const w = Math.abs(v) / maxPct * 58;
+      return `<svg width="120" height="14" aria-hidden="true"><line x1="60" x2="60" y1="0" y2="14" stroke="#9AA7AF"/><rect x="${v >= 0 ? 61 : 59 - w}" y="2" width="${w}" height="10" fill="${v >= 0 ? COR.pedido : COR.falta}"/></svg>`;
+    };
+    document.querySelector("#tabela-familias tbody").innerHTML = lista.length === 0
+      ? `<tr><td colspan="10" style="text-align:center;color:var(--sec);padding:22px">Nenhuma categoria com esse filtro.</td></tr>`
+      : lista.map(f => `<tr data-fam="${esc(f.familia)}"${serieAtiva && serieAtiva.familia === f.familia ? ' class="sel"' : ""}>
+          <td><button type="button">${esc(nomeCat(f.familia))}</button>${nomeCat(f.familia) !== f.familia ? `<small>${esc(f.familia)}</small>` : ""}</td>
+          <td>${esc(rotuloPerfil(cenario, f.perfil))}</td>
+          <td class="num">${fmtInt.format(f.demanda_real)}</td>
+          <td class="num">${fmtPct(f.wape_baseline)}</td>
+          <td class="num">${fmtPct(f.wape_lgbm)}</td>
+          <td class="num">${fmtPct(f.quantil_otimo)}</td>
+          <td class="num">${fmtDinheiro(f.custo_baseline)}</td>
+          <td class="num">${fmtDinheiro(f.custo_newsvendor)}</td>
+          <td class="num${f.economia_vs_baseline < 0 ? " val-negativo" : ""}"><b>${fmtDinheiro(f.economia_vs_baseline)}</b></td>
+          <td class="num"><div class="barra-pct">${barra(f.economia_vs_baseline_pct)}<span>${fmtSinalPct(f.economia_vs_baseline_pct)}</span></div></td>
+        </tr>`).join("");
+    $("contagem-familias").textContent = lista.length === 1 ? "1 categoria exibida" : `${lista.length} categorias exibidas`;
+  }
+
+  document.querySelector("#tabela-familias tbody").addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-fam]");
+    const s = tr && cenarioAtual().series_exemplo.find(x => x.familia === tr.dataset.fam);
+    if (!s) return;
+    escolherSerie(s);
+    atualizarTudo();
+    document.querySelector(".decisao").scrollIntoView({ block: "start" });
+  });
+
+  function carregarCenarioAtivo() {
+    const cenario = cenarioAtual(), meta = metaAtual(), ing = cenario.qualidade_ingestao, bt = cenario.configuracao_backtest;
+    const fin = {}, met = {};
+    for (const r of cenario.financeiro_politicas) fin[`${r.politica}__${r.perfil}`] = r;
+    for (const m of cenario.metricas_modelos) met[`${m.modelo}__${m.janela}`] = m;
+    const cM = fin["baseline_sazonal__consolidado"], cN = fin["lgbm_quantilico_newsvendor__consolidado"];
+    const eM = met["baseline_sazonal__consolidado"], eQ = met["lgbm_quantilico_p50__consolidado"];
+    const econ = cM.custo_total - cN.custo_total;
+
+    $("titulo-cenario").textContent = semTravessao(meta.titulo) || "Previsão de reposição";
+    $("subtitulo-cenario").textContent = semTravessao(meta.subtitulo);
+    $("faixa-kpi").innerHTML = `Em ${bt.janelas.length} períodos de teste, pedir pelo custo de cada tipo de produto gastou <b>${fmtDinheiro(cN.custo_total)}</b> com falta e sobra. Repetir a média de 4 semanas gastaria ${fmtDinheiro(cM.custo_total)}: <b>${fmtDec1.format(Math.abs(econ / cM.custo_total) * 100)}% ${econ >= 0 ? "a menos" : "a mais"}</b>.`;
+    const fato = (v, r) => `<div><b>${v}</b><span>${r}</span></div>`;
+    $("fatos").innerHTML = fato(fmtPct(eQ.wape), `erro da previsão (média: ${fmtPct(eM.wape)})`)
+      + fato(fmtPct(cN.taxa_atendimento), `da procura atendida (média: ${fmtPct(cM.taxa_atendimento)})`)
+      + fato(fmtInt.format(ing.total_linhas_ativas), `linhas, de ${dataBr(ing.data_minima)} a ${dataBr(ing.data_maxima)}`);
+    $("aviso-premissa").textContent = meta.nota_premissa || "";
+    $("status-conferencia").textContent = cenario.conferencia_financeira_duckdb_ok ? "Totais conferidos em pandas e em DuckDB." : "Totais de pandas e DuckDB divergem.";
+    $("rodape-obs-backtest").textContent = `${fmtInt.format(bt.observacoes_backtest)} previsões, treino de ${fmtInt.format(bt.tempo_treino_segundos)} s.`;
+
+    const series = cenario.series_exemplo;
+    $("seletor-serie").innerHTML = Object.keys(cenario.perfis_economicos).map(k => {
+      const op = series.filter(s => s.perfil === k).map(s => `<option value="${esc(s.id)}">${esc(nomeCat(s.familia))}</option>`).join("");
+      return op ? `<optgroup label="${esc(rotuloPerfil(cenario, k))}">${op}</optgroup>` : "";
+    }).join("");
+    serieAtiva = null;
+    if (series.length) escolherSerie(series.find(s => s.familia === "PRODUCE") || series[0]);
+
+    const nomeJanela = {};
+    bt.janelas.forEach((j, i) => { nomeJanela[j.nome] = `${i + 1}º teste, ${diaMes(j.inicio)} a ${diaMes(j.fim)}`; });
+    const ordem = ["baseline_sazonal", "lgbm_ponto", "lgbm_quantilico_p50"];
+    const exibir = cenario.metricas_modelos.filter(m => m.janela === "consolidado" || m.modelo === "lgbm_ponto")
+      .sort((a, b) => (a.janela !== "consolidado") - (b.janela !== "consolidado") || ordem.indexOf(a.modelo) - ordem.indexOf(b.modelo));
+    document.querySelector("#tabela-metricas tbody").innerHTML = exibir.map(m => `<tr>
+      <td>${esc(NOMES_MODELOS[m.modelo] || m.modelo)}</td><td>${m.janela === "consolidado" ? "os três juntos".replace("três", bt.janelas.length === 3 ? "três" : String(bt.janelas.length)) : nomeJanela[m.janela] || esc(m.janela)}</td>
+      <td class="num"><b>${fmtPct(m.wape)}</b></td><td class="num">${fmtDec3.format(m.rmsle)}</td><td class="num">${fmtDec1.format(m.mae)}</td><td class="num">${fmtSinalPct(m.vies_percentual * 100)}</td></tr>`).join("");
+
+    perfilShapAtivo = "global";
+    const fShap = $("filtros-shap");
+    fShap.innerHTML = [["global", "Todos"], ...Object.keys(cenario.perfis_economicos).map(k => [k, rotuloPerfil(cenario, k)])]
+      .map(([k, r]) => `<button type="button" class="btn${k === "global" ? " btn-ativo" : ""}" data-perfil="${k}">${esc(r)}</button>`).join("");
+    fShap.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      fShap.querySelectorAll("button").forEach(o => o.classList.toggle("btn-ativo", o === b));
+      perfilShapAtivo = b.dataset.perfil;
+      desenharShap();
+    }));
+
+    const dr = cenario.drift;
+    const periodo = (t) => t.split(" a ").map(dataBr).join(" a ");
+    $("legenda-drift").textContent = `Antes: ${periodo(dr.periodo_referencia)}. No teste: ${periodo(dr.periodo_atual)}. PSI abaixo de 0,10 é estável; de 0,25 para cima, pede novo treino.`;
+    const leitura = { estavel: "estável", atencao: "mudou um pouco", critico: "mudou muito" };
+    document.querySelector("#tabela-drift tbody").innerHTML = dr.variaveis.map(v => `<tr><td>${esc(nomeVariavel(v.rotulo))}</td>
+      <td class="num">${fmtDec2.format(v.media_referencia)}</td><td class="num">${fmtDec2.format(v.media_atual)}</td><td class="num">${fmtSinalPct(v.variacao_media_pct)}</td>
+      <td class="num"><b>${fmtDec3.format(v.psi)}</b></td><td class="num">${fmtDec3.format(v.ks_estatistica)}</td><td><span class="estado ${v.status_psi}">${leitura[v.status_psi] || esc(v.status_psi)}</span></td></tr>`).join("");
+
+    const n = cenario.por_familia.length, ganham = cenario.por_familia.filter(f => f.economia_vs_baseline > 0).length;
+    $("titulo-tabela-familias").textContent = `O modelo custa menos que a média em ${ganham} de ${n} categorias`;
+    $("filtro-perfil-familia").innerHTML = `<option value="todos">Todos os tipos</option>` + Object.keys(cenario.perfis_economicos).map(k => `<option value="${k}">${esc(rotuloPerfil(cenario, k))}</option>`).join("");
+    $("busca-familia").value = "";
+    $("rodape-fonte-familias").textContent = `Fonte: ${meta.fonte || "base pública"}.`;
+
+    restaurarEstadoSim(cenario);
+    montarControlesSimulador(cenario);
+    renderizarTabelaFamilias();
+    redesenharGraficos();
+  }
+
+  $("seletor-serie").addEventListener("change", (e) => {
+    escolherSerie(cenarioAtual().series_exemplo.find(s => s.id === e.target.value));
+    atualizarTudo();
+  });
+  $("filtro-perfil-familia").addEventListener("change", renderizarTabelaFamilias);
+  $("busca-familia").addEventListener("input", renderizarTabelaFamilias);
+  document.querySelectorAll("#tabela-familias th.ordenavel").forEach(th => th.querySelector("button").addEventListener("click", () => {
+    const col = th.dataset.col;
+    if (ordemCol === col) ordemAsc = !ordemAsc;
+    else { ordemCol = col; ordemAsc = col === "familia" || col === "perfil"; }
+    document.querySelectorAll("#tabela-familias th.ordenavel").forEach(h => h.removeAttribute("aria-sort"));
+    th.setAttribute("aria-sort", ordemAsc ? "ascending" : "descending");
+    renderizarTabelaFamilias();
+  }));
+
+  function redesenharGraficos() {
+    if (modoVisao !== "cenario") return;
+    atualizarTudo();
+    desenharCalibracao();
+    desenharShap();
+  }
+
+  function mostrarDica(e, html) {
+    const d = $("dica");
+    d.innerHTML = html;
+    d.hidden = false;
+    const r = d.getBoundingClientRect();
+    d.style.left = Math.max(8, e.clientX + 16 + r.width > innerWidth ? e.clientX - r.width - 14 : e.clientX + 16) + "px";
+    d.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, e.clientY + 14)) + "px";
+  }
+  function esconderDica() { $("dica").hidden = true; }
+
+  // CSV da pessoa, calculado neste navegador
+  let csvCabecalho = [];
+  let csvLinhas = [];
+  let csvNomeArquivo = "meu_cenario.csv";
+  let csvEhExemplo = false;
+  let csvCustosCat = {};
+
+  function gerarExemploCsv(tipo) {
+    // Gerador deterministico (LCG com semente fixa) para demonstracao local
+    let semente = tipo === "farmacia" ? 4219 : 7731;
+    const rand = () => { semente = (semente * 1664525 + 1013904223) % 4294967296; return semente / 4294967296; };
+    const configs = tipo === "farmacia"
+      ? [
+          { cat: "TERMOLABEIS", base: 42, vol: 0.28, cu: 8.5, co: 5.5 },
+          { cat: "MIP_OTC", base: 135, vol: 0.24, cu: 4.2, co: 0.7 },
+          { cat: "HIGIENE_DERMO", base: 95, vol: 0.22, cu: 5.0, co: 0.6 },
+          { cat: "USO_CONTINUO", base: 180, vol: 0.16, cu: 6.0, co: 0.8 },
+        ]
+      : [
+          { cat: "SAZONAL_VERAO", base: 70, vol: 0.38, cu: 18.0, co: 9.0 },
+          { cat: "BASICOS_ALGODAO", base: 210, vol: 0.20, cu: 12.0, co: 1.8 },
+          { cat: "CALCADOS", base: 85, vol: 0.30, cu: 25.0, co: 4.5 },
+          { cat: "ACESSORIOS", base: 110, vol: 0.25, cu: 10.0, co: 1.5 },
+        ];
+    const cab = ["data", "loja", "categoria", "vendas"];
+    const linhas = [];
+    const inicio = new Date(Date.UTC(2025, 0, 1));
+    csvCustosCat = {};
+    for (const c of configs) csvCustosCat[c.cat] = { cu: c.cu, co: c.co };
+
+    for (let d = 0; d < 120; d++) {
+      const dt = new Date(inicio.getTime() + d * 86400000);
+      const iso = dt.toISOString().slice(0, 10);
+      const dow = dt.getUTCDay();
+      const fatorDow = dow === 6 ? 1.28 : (dow === 0 ? 0.78 : (dow === 5 ? 1.15 : 0.96));
+      for (const loja of ["L01", "L02"]) {
+        const multLoja = loja === "L01" ? 1.15 : 0.85;
+        for (const c of configs) {
+          const z = (rand() + rand() + rand() - 1.5) * 1.15;
+          const val = Math.max(0, Math.round(c.base * multLoja * fatorDow * (1 + z * c.vol)));
+          linhas.push([iso, loja, c.cat, String(val)]);
+        }
+      }
+    }
+    csvCabecalho = cab;
+    csvLinhas = linhas;
+    csvNomeArquivo = tipo === "farmacia" ? "exemplo_farmacia.csv" : "exemplo_ecommerce_moda.csv";
+    csvEhExemplo = true;
+    document.getElementById("csv-moeda").value = "R$";
+    document.getElementById("csv-cu-padrao").value = tipo === "farmacia" ? "5.00" : "15.00";
+    document.getElementById("csv-co-padrao").value = tipo === "farmacia" ? "1.00" : "2.50";
+    inicializarMapeamentoCsv();
+    executarBacktestCsvNavegador();
+  }
+
+  function parsearTextoCsv(texto) {
+    const linhasRaw = texto.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.trim().length > 0);
+    if (linhasRaw.length < 15) throw new Error("Arquivo CSV muito curto: informe pelo menos 15 linhas com cabeçalho.");
+    const sep = (linhasRaw[0].split(";").length > linhasRaw[0].split(",").length) ? ";" : ",";
+    const splitLinha = (l) => l.split(sep).map(c => c.trim().replace(/^"|"$/g, ""));
+    const cab = splitLinha(linhasRaw[0]);
+    const dados = linhasRaw.slice(1).map(splitLinha).filter(r => r.length >= cab.length);
+    return { cab, dados };
+  }
+
+  function detectarColuna(cab, candidatos) {
+    const lower = cab.map(c => c.toLowerCase());
+    for (const cand of candidatos) {
+      const i = lower.findIndex(c => c === cand || c.includes(cand));
+      if (i >= 0) return cab[i];
+    }
+    return cab[0] || "";
+  }
+
+  function inicializarMapeamentoCsv() {
+    document.getElementById("erro-csv").hidden = true;
+    document.getElementById("config-csv-bloco").hidden = false;
+    document.getElementById("selo-origem-csv").hidden = !csvEhExemplo;
+    document.getElementById("status-arquivo-csv").textContent = `${csvNomeArquivo}`;
+    document.getElementById("detalhe-arquivo-csv").textContent = `${fmtInt.format(csvLinhas.length)} linhas e ${csvCabecalho.length} colunas`;
+
+    const opcoes = csvCabecalho.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    document.getElementById("map-col-data").innerHTML = opcoes;
+    document.getElementById("map-col-unidade").innerHTML = `<option value="__unica__">(sem coluna de loja)</option>` + opcoes;
+    document.getElementById("map-col-categoria").innerHTML = opcoes;
+    document.getElementById("map-col-demanda").innerHTML = opcoes;
+
+    document.getElementById("map-col-data").value = detectarColuna(csvCabecalho, ["data", "date", "ds", "dia"]);
+    const unDet = detectarColuna(csvCabecalho, ["loja", "store", "unidade", "filial", "cd"]);
+    document.getElementById("map-col-unidade").value = unDet && unDet !== document.getElementById("map-col-data").value ? unDet : "__unica__";
+    document.getElementById("map-col-categoria").value = detectarColuna(csvCabecalho, ["categoria", "family", "familia", "sku", "produto", "grupo"]);
+    document.getElementById("map-col-demanda").value = detectarColuna(csvCabecalho, ["vendas", "sales", "demanda", "qtd", "quantidade", "y"]);
+  }
+
+  function quantilEmpirico(arr, q) {
+    if (!arr.length) return 0;
+    const ord = [...arr].sort((a, b) => a - b);
+    const pos = Math.min(ord.length - 1, Math.max(0, q * (ord.length - 1)));
+    const i = Math.floor(pos), f = pos - i;
+    return i + 1 < ord.length ? ord[i] * (1 - f) + ord[i + 1] * f : ord[i];
+  }
+
+  function executarBacktestCsvNavegador() {
+    const errEl = document.getElementById("erro-csv");
+    errEl.hidden = true;
+    try {
+      const iData = csvCabecalho.indexOf(document.getElementById("map-col-data").value);
+      const colUn = document.getElementById("map-col-unidade").value;
+      const iUn = colUn === "__unica__" ? -1 : csvCabecalho.indexOf(colUn);
+      const iCat = csvCabecalho.indexOf(document.getElementById("map-col-categoria").value);
+      const iDem = csvCabecalho.indexOf(document.getElementById("map-col-demanda").value);
+      const cuPadrao = Math.max(0.05, parseFloat(document.getElementById("csv-cu-padrao").value) || 4.0);
+      const coPadrao = Math.max(0.05, parseFloat(document.getElementById("csv-co-padrao").value) || 1.0);
+      const moeda = (document.getElementById("csv-moeda").value || "R$").trim();
+
+      // Agrega por (unidade, categoria, data)
+      const mapaSeries = new Map();
+      const todasDatas = new Set();
+      for (const row of csvLinhas) {
+        const dtStr = (row[iData] || "").slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dtStr)) continue;
+        const un = iUn >= 0 ? (row[iUn] || "U1") : "U1";
+        const cat = row[iCat] || "GERAL";
+        const val = parseFloat(String(row[iDem] || "0").replace(",", "."));
+        if (!Number.isFinite(val)) continue;
+        const chave = `${un}|||${cat}`;
+        if (!mapaSeries.has(chave)) mapaSeries.set(chave, new Map());
+        const m = mapaSeries.get(chave);
+        m.set(dtStr, (m.get(dtStr) || 0) + Math.max(0, val));
+        todasDatas.add(dtStr);
+      }
+
+      const datasOrd = [...todasDatas].sort();
+      if (datasOrd.length < 35) {
+        throw new Error(`Foram encontradas apenas ${datasOrd.length} datas válidas (AAAA-MM-DD). Use pelo menos 35 dias de histórico.`);
+      }
+      const diasTeste = Math.min(21, Math.max(7, Math.floor(datasOrd.length * 0.2)));
+      const dataCorte = datasOrd[datasOrd.length - diasTeste];
+
+      const porCat = new Map();
+      let totDem = 0, totRupBase = 0, totExcBase = 0, totCustoBase = 0;
+      let totRupNv = 0, totExcNv = 0, totCustoNv = 0, absErrBase = 0;
+
+      for (const [chave, serieMap] of mapaSeries.entries()) {
+        const [, cat] = chave.split("|||");
+        if (!csvCustosCat[cat]) csvCustosCat[cat] = { cu: cuPadrao, co: coPadrao };
+        const { cu, co } = csvCustosCat[cat];
+        const qOtimo = cu / (cu + co);
+
+        const porDow = [[], [], [], [], [], [], []];
+        const treinoPts = [];
+        const testePts = [];
+        for (const dt of datasOrd) {
+          if (!serieMap.has(dt)) continue;
+          const v = serieMap.get(dt);
+          const dow = new Date(dt + "T00:00:00Z").getUTCDay();
+          if (dt < dataCorte) {
+            porDow[dow].push(v);
+            treinoPts.push({ dt, dow, v });
+          } else {
+            testePts.push({ dt, dow, v });
+          }
+        }
+        if (treinoPts.length < 14 || testePts.length === 0) continue;
+
+        const mediaGeral = treinoPts.reduce((a, p) => a + p.v, 0) / treinoPts.length;
+        const mediaDow = porDow.map(arr => arr.length ? arr.reduce((a, x) => a + x, 0) / arr.length : mediaGeral);
+        // Residuos multiplicativos/aditivos no treino para quantil empirico sem vazamento
+        const residuos = treinoPts.map(p => p.v - mediaDow[p.dow]);
+        const ajusteQ = quantilEmpirico(residuos, qOtimo);
+
+        if (!porCat.has(cat)) {
+          porCat.set(cat, { cat, cu, co, qOtimo, dem: 0, custoBase: 0, custoNv: 0, rupNv: 0 });
+        }
+        const acc = porCat.get(cat);
+
+        for (const p of testePts) {
+          const prevBase = Math.max(0, mediaDow[p.dow]);
+          const pedNv = Math.max(0, prevBase + ajusteQ);
+          const rB = Math.max(0, p.v - prevBase), eB = Math.max(0, prevBase - p.v);
+          const rN = Math.max(0, p.v - pedNv), eN = Math.max(0, pedNv - p.v);
+
+          totDem += p.v;
+          absErrBase += Math.abs(p.v - prevBase);
+          totRupBase += rB; totExcBase += eB; totCustoBase += rB * cu + eB * co;
+          totRupNv += rN; totExcNv += eN; totCustoNv += rN * cu + eN * co;
+
+          acc.dem += p.v;
+          acc.custoBase += rB * cu + eB * co;
+          acc.custoNv += rN * cu + eN * co;
+          acc.rupNv += rN;
+        }
+      }
+
+      if (totDem <= 0) throw new Error("Nenhuma demanda positiva encontrada na janela de teste.");
+
+      const econ = totCustoBase - totCustoNv;
+      const econPct = totCustoBase > 0 ? (econ / totCustoBase) * 100 : 0;
+      const atendBase = 1 - totRupBase / totDem;
+      const atendNv = 1 - totRupNv / totDem;
+      const wapeBase = absErrBase / totDem;
+
+      document.getElementById("resultado-csv-bloco").hidden = false;
+      const nCat = porCat.size === 1 ? "1 categoria" : `${porCat.size} categorias`;
+      document.getElementById("csv-kpis").innerHTML = `Nos últimos ${diasTeste} dias, a partir de ${dataBr(dataCorte)}, pedir pelo custo gastaria <b>${esc(moeda)} ${fmtMoedaNum.format(totCustoNv)}</b> com falta e sobra em ${nCat}; pela média, ${esc(moeda)} ${fmtMoedaNum.format(totCustoBase)} (<b>${fmtDec1.format(Math.abs(econPct))}% ${econ >= 0 ? "a menos" : "a mais"}</b>). A procura atendida vai de ${fmtPct(atendBase, 1)} para ${fmtPct(atendNv, 1)}, em ${fmtInt.format(totDem)} unidades vendidas. O erro da média foi de ${fmtPct(wapeBase, 1)}.`;
+
+      const listaCats = [...porCat.values()].sort((a, b) => (b.custoBase - b.custoNv) - (a.custoBase - a.custoNv));
+      const tbody = document.querySelector("#tabela-csv-categorias tbody");
+      tbody.innerHTML = listaCats.map(c => {
+        const ep = c.custoBase > 0 ? ((c.custoBase - c.custoNv) / c.custoBase) * 100 : 0;
+        const cls = ep >= 0 ? "" : "val-negativo";
+        return `<tr>
+          <td><strong>${esc(c.cat)}</strong></td>
+          <td class="num"><input type="number" step="0.1" min="0.1" value="${c.cu}" data-cat="${esc(c.cat)}" data-tipo="cu" aria-label="Custo unitário"></td>
+          <td class="num"><input type="number" step="0.1" min="0.05" value="${c.co}" data-cat="${esc(c.cat)}" data-tipo="co" aria-label="Custo unitário"></td>
+          <td class="num">${fmtPct(c.qOtimo, 1)}</td>
+          <td class="num">${fmtInt.format(c.dem)}</td>
+          <td class="num">${fmtMoedaNum.format(c.custoBase)}</td>
+          <td class="num">${fmtMoedaNum.format(c.custoNv)}</td>
+          <td class="num ${cls}" style="font-weight:600;">${fmtSinalPct(ep, 1)}</td>
+        </tr>`;
+      }).join("");
+
+      tbody.querySelectorAll("input[data-cat]").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const cat = inp.dataset.cat;
+          const val = Math.max(0.05, parseFloat(inp.value) || 0.1);
+          csvCustosCat[cat][inp.dataset.tipo] = val;
+          executarBacktestCsvNavegador();
+        });
+      });
+
+      const slug = csvNomeArquivo.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      document.getElementById("comando-cli-csv").textContent =
+        `python -m previsao_reposicao rodar --entrada "${csvNomeArquivo}" --config "cenario_${slug}.json" --gerar-painel`;
+    } catch (e) {
+      errEl.textContent = e.message || String(e);
+      errEl.hidden = false;
+    }
+  }
+
+  function baixarConfigJsonCsv() {
+    const slug = csvNomeArquivo.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "_") || "meu_cenario";
+    const moeda = (document.getElementById("csv-moeda").value || "R$").trim();
+    const perfis = {};
+    const mapa = {};
+    for (const [cat, vals] of Object.entries(csvCustosCat)) {
+      const k = "perfil_" + cat.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      perfis[k] = {
+        rotulo: cat,
+        custo_ruptura: vals.cu,
+        custo_excesso: vals.co,
+        descricao: `Custos configurados no simulador web para ${cat}.`,
+      };
+      mapa[cat] = k;
+    }
+    const primeiroPerfil = Object.keys(perfis)[0] || "padrao";
+    if (!Object.keys(perfis).length) {
+      perfis.padrao = {
+        rotulo: "Padrão",
+        custo_ruptura: parseFloat(document.getElementById("csv-cu-padrao").value) || 4.0,
+        custo_excesso: parseFloat(document.getElementById("csv-co-padrao").value) || 1.0,
+        descricao: "Perfil padrão.",
+      };
+    }
+    const colUn = document.getElementById("map-col-unidade").value;
+    const cfg = {
+      id: slug,
+      titulo: `${csvNomeArquivo}`,
+      subtitulo: "Configuração exportada do simulador web para execução completa em LightGBM + SHAP + Drift.",
+      moeda,
+      unidade_demanda: "un.",
+      fonte: csvNomeArquivo,
+      nota_premissa: "Custos unitários de ruptura e excesso definidos na configuração do cenário.",
+      colunas: {
+        data: document.getElementById("map-col-data").value,
+        unidade: colUn === "__unica__" ? document.getElementById("map-col-categoria").value : colUn,
+        categoria: document.getElementById("map-col-categoria").value,
+        demanda: document.getElementById("map-col-demanda").value,
+      },
+      perfis,
+      mapa_categoria_perfil: mapa,
+      perfil_padrao: primeiroPerfil,
+      dias_historico_treino: 730,
+    };
+    const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cenario_${slug}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function carregarArquivoCsvObjeto(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const { cab, dados } = parsearTextoCsv(String(reader.result || ""));
+        csvCabecalho = cab;
+        csvLinhas = dados;
+        csvNomeArquivo = file.name;
+        csvEhExemplo = false;
+        csvCustosCat = {};
+        inicializarMapeamentoCsv();
+        executarBacktestCsvNavegador();
+      } catch (e) {
+        const err = document.getElementById("erro-csv");
+        err.textContent = e.message || String(e);
+        err.hidden = false;
+      }
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  const inputCsv = document.getElementById("input-arquivo-csv");
+  const zonaUpload = document.getElementById("zona-upload");
+  document.getElementById("btn-escolher-csv").addEventListener("click", () => inputCsv.click());
+  inputCsv.addEventListener("change", () => { if (inputCsv.files && inputCsv.files[0]) carregarArquivoCsvObjeto(inputCsv.files[0]); });
+  zonaUpload.addEventListener("dragover", (e) => { e.preventDefault(); zonaUpload.classList.add("arrastando"); });
+  zonaUpload.addEventListener("dragleave", () => zonaUpload.classList.remove("arrastando"));
+  zonaUpload.addEventListener("drop", (e) => {
+    e.preventDefault();
+    zonaUpload.classList.remove("arrastando");
+    if (e.dataTransfer && e.dataTransfer.files[0]) carregarArquivoCsvObjeto(e.dataTransfer.files[0]);
+  });
+  document.getElementById("btn-exemplo-farmacia").addEventListener("click", () => gerarExemploCsv("farmacia"));
+  document.getElementById("btn-exemplo-moda").addEventListener("click", () => gerarExemploCsv("moda"));
+  document.getElementById("btn-calcular-csv").addEventListener("click", executarBacktestCsvNavegador);
+  document.getElementById("btn-baixar-config-csv").addEventListener("click", baixarConfigJsonCsv);
+
+  // Inicializacao
+  montarBarraCenarios();
+  carregarCenarioAtivo();
+
+  if (typeof ResizeObserver !== "undefined") {
+    let timerResize = null;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timerResize);
+      timerResize = setTimeout(redesenharGraficos, 80);
+    });
+    ro.observe(document.querySelector(".pagina"));
+    if (document.fonts) document.fonts.ready.then(redesenharGraficos);
+  }
+})();
+</script>
+</body>
+</html>

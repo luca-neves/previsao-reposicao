@@ -7,6 +7,7 @@ Uso:
 from __future__ import annotations
 
 import sys
+import json
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -53,6 +54,20 @@ def main() -> int:
             "custo Newsvendor no simulador padrao bate exatamente com o KPI do topo",
             f"sim={custo_nv_sim}",
         )
+
+        # 1b. O pedido desenhado no navegador e o mesmo que o pipeline calculou (JSON, outro caminho)
+        dados = json.loads((RAIZ / "saidas" / "resultado_completo.json").read_text(encoding="utf-8"))
+        checar(
+            {s["familia"] for s in dados["series_exemplo"]} == {f["familia"] for f in dados["por_familia"]},
+            "toda categoria da tabela tem serie para abrir",
+        )
+        for familia in ("PRODUCE", "GROCERY I", "BOOKS"):
+            p.locator(f"#tabela-familias tr[data-fam='{familia}'] button").click()
+            serie = next(s for s in dados["series_exemplo"] if s["familia"] == familia)
+            faltou = sum(max(0, d["real"] - d["pedido_nv"]) for d in serie["pontos"])
+            na_tela = p.locator("#resumo-serie-ativa b").first.inner_text()
+            valor = int("".join(c for c in na_tela.split(" ")[0] if c.isdigit()))
+            checar(abs(valor - faltou) <= 1 + faltou * 0.002, f"falta de {familia} na tela = JSON", f"{valor} x {faltou:.1f}")
 
         # 2. Alterar slider de custo de ruptura altera q* e custo simulado
         badge_perc_inicial = p.locator("#badge-q-perecivel_curto").inner_text()

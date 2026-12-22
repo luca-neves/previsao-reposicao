@@ -74,27 +74,19 @@ def _resumir_por_familia(df_prev: pd.DataFrame) -> list[dict]:
 
 
 def _extrair_series_exemplo(df_prev: pd.DataFrame) -> list[dict]:
-    """Seleciona 6 pares (loja, familia) representativos dos 3 perfis na janela mais recente."""
-    ultima_janela = JANELAS_BACKTEST[-1][0]
-    sub = df_prev[df_prev["janela"] == ultima_janela].copy()
+    """Uma serie por familia: a loja que mais vende aquela familia, nas janelas do backtest.
 
-    # Escolhe 2 familias de alto giro por perfil na loja de maior volume do perfil
-    escolhas: list[tuple[int, str]] = []
-    for perfil in ("perecivel_curto", "semiperecivel", "mercearia_seco"):
-        sub_p = sub[sub["perfil_economico"] == perfil]
-        top_pares = (
-            sub_p.groupby(["loja_id", "familia"], observed=True)["vendas"]
-            .sum()
-            .sort_values(ascending=False)
-        )
-        familias_usadas: set[str] = set()
-        for (loja, fam), _ in top_pares.items():
-            if str(fam) in familias_usadas:
-                continue
-            escolhas.append((int(loja), str(fam)))
-            familias_usadas.add(str(fam))
-            if len(familias_usadas) >= 2:
-                break
+    O painel abre a previsao de qualquer categoria a partir da tabela, entao nenhuma
+    familia pode ficar sem serie. A ordem segue o volume vendido.
+    """
+    sub = df_prev
+    volume = sub.groupby(["familia", "loja_id"], observed=True)["vendas"].sum()
+    escolhas = [
+        (int(loja), str(fam))
+        for fam, loja in volume.groupby(level=0, observed=True).idxmax().loc[
+            volume.groupby(level=0, observed=True).sum().sort_values(ascending=False).index
+        ]
+    ]
 
     series = []
     for loja_id, familia in escolhas:
@@ -110,6 +102,7 @@ def _extrair_series_exemplo(df_prev: pd.DataFrame) -> list[dict]:
                 "pontos": [
                     {
                         "data": dt.strftime("%Y-%m-%d"),
+                        "janela": str(jan),
                         "real": round(float(r), 2),
                         "baseline": round(float(b), 2),
                         "p50": round(float(q50), 2),
@@ -120,8 +113,9 @@ def _extrair_series_exemplo(df_prev: pd.DataFrame) -> list[dict]:
                         "pedido_nv": round(float(nv), 2),
                         "promocao": int(pr),
                     }
-                    for dt, r, b, q50, q70, q80, q90, q95, nv, pr in zip(
+                    for dt, jan, r, b, q50, q70, q80, q90, q95, nv, pr in zip(
                         s["data"],
+                        s["janela"],
                         s["vendas"],
                         s["prev_baseline"],
                         s["prev_q50"],
@@ -256,7 +250,7 @@ def executar_pipeline_completo(
             "moeda": "$",
             "unidade_demanda": "un.",
             "fonte": "Corporación Favorita (espelho público HuggingFace)",
-            "nota_premissa": "A base pública Corporación Favorita registra demanda diária em unidades (sales), sem preço ou margem unitária. Os custos unitários de ruptura (cu) e excesso/perda (co) são parâmetros econômicos explícitos de simulação, calibrados por perecibilidade e ajustáveis em tempo real.",
+            "nota_premissa": "A base pública traz unidades vendidas, sem preço nem margem. O custo de faltar e o de sobrar são premissas desta simulação, definidas pela validade de cada tipo de produto.",
         },
         "qualidade_ingestao": qualidade.model_dump(mode="json"),
         "configuracao_backtest": {

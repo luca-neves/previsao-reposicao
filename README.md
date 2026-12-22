@@ -2,6 +2,8 @@
 
 **[Abrir painel interativo multi-cenário (GitHub Pages)](https://luca-neves.github.io/previsao-reposicao/)** — alterna entre dois datasets públicos reais (**Corporación Favorita** e **Walmart M5**), inclui simulador econômico com otimização Lagrangiana de teto de estoque (*Constrained Newsvendor*) e modo **"Testar seu CSV"** rodando 100% no navegador (sem enviar dados para servidor).
 
+![Painel: pedido, venda real, falta e sobra de cada dia, com os custos ajustáveis ao lado](docs/painel.png)
+
 Motor replicável de Ciência de Dados aplicada a estoque e abastecimento. Em vez de encerrar o pipeline em métricas de erro pontual, acopla **previsão quantílica em LightGBM** à **razão crítica de Newsvendor** para decidir quanto comprar por unidade e categoria, medindo o ganho financeiro real sobre ruptura e descarte em *rolling-origin backtesting*.
 
 ## Problema de negócio e mecanismo
@@ -55,7 +57,7 @@ Rodado pelo **mesmo motor agnóstico** (`previsao-reposicao rodar --entrada ... 
 ## Como replicar para outro negócio ou cenário
 
 ### Opção 1 — Direto no navegador (zero instalação, 100% local)
-1. Abra o painel em [luca-neves.github.io/previsao-reposicao](https://luca-neves.github.io/previsao-reposicao/) e clique na aba **"Testar seu CSV (no navegador)"**.
+1. Abra o painel em [luca-neves.github.io/previsao-reposicao](https://luca-neves.github.io/previsao-reposicao/) e clique na aba **"Testar seu CSV"**.
 2. Arraste seu arquivo CSV (`data`, `unidade`, `categoria`, `demanda`) ou clique em um dos exemplos prontos (*Farmácia* ou *E-commerce de Moda*).
 3. Ajuste os custos $c_u$ e $c_o$ por categoria para ver a estimativa Newsvendor na hora e clique em **"Baixar `cenario.json`"** para levar a configuração pronta para a CLI.
 
@@ -94,7 +96,8 @@ previsao-reposicao/
 │   ├── reposicao.py             # Razao critica Newsvendor, interpolacao e conferencia SQL
 │   ├── diagnostico.py           # SHAP TreeExplainer + monitor de drift (PSI e KS)
 │   ├── cenario.py               # Motor agnostico de dominio (qualquer CSV/Parquet + JSON)
-│   ├── painel.py                # Gerador de painel HTML multi-cenario + Lagrange + CSV local
+│   ├── painel.py                # Junta o modelo e os JSON num HTML de arquivo unico
+│   ├── painel.html              # Modelo do painel: decisao dia a dia, custos, categorias, CSV local
 │   ├── pipeline.py              # Orquestracao do cenario principal
 │   └── cli.py                   # CLI (`baixar`, `preparar`, `executar`, `rodar`, `painel`)
 ├── testes/

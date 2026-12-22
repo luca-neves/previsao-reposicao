@@ -5,7 +5,7 @@
   "moeda": "$",
   "unidade_demanda": "un.",
   "fonte": "Walmart M5 Forecasting (espelho público Nixtla S3)",
-  "nota_premissa": "A base pública Walmart M5 agrega demanda diária real em unidades por loja e subcategoria (FOODS, HOUSEHOLD, HOBBIES). Os custos unitários de ruptura (cu) e excesso (co) são premissas explícitas calibradas por categoria e ajustáveis no simulador.",
+  "nota_premissa": "A base pública traz unidades vendidas, sem preço nem margem. O custo de faltar e o de sobrar são premissas desta simulação, definidas pela validade de cada tipo de produto.",
   "colunas": {
     "data": "data",
     "unidade": "loja_id",
