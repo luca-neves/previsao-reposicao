@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "previsao-reposicao"
+version = "0.1.0"
+description = "Previsao probabilistica de demanda e politica de reposicao Newsvendor para varejo alimentar (Corporacion Favorita)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb==1.5.4",
+    "lightgbm>=4.5,<5.0",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pydantic>=2.10",
+    "scikit-learn>=1.6",
+    "scipy>=1.14",
+    "shap>=0.46",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+previsao-reposicao = "previsao_reposicao.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["testes"]
+pythonpath = ["src"]

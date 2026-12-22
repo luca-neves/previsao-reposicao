@@ -1,0 +1,1317 @@
+<!doctype html>
+<!--
+DIREÇÃO
+Assunto e leitor: previsão probabilística de demanda e política de reposição Newsvendor no varejo alimentar (Corporación Favorita); recrutador técnico, cientista de dados ou gestor de abastecimento avaliando o projeto no navegador.
+Regime: bancada.
+Referência: folha de pedido de abastecimento de centro de distribuição e quadro de controle de ruptura e quebra por família.
+Paleta: papel frio #F6F7F5 (fundo da página) · superfície #FFFFFF (blocos e tabelas) · grafite #19211F (texto principal) · ardósia #51605B (texto secundário) · pinho #1F5B4D (destaque único: série Newsvendor e seleção) · carmim #A62B2B (ruptura e alerta crítico) · âmbar #9A5B13 (atenção de drift e excesso).
+Tipografia: IBM Plex Sans (interface, títulos e números tabulares) · IBM Plex Mono (apenas fórmulas de razão crítica e códigos de quantil).
+Composição: malha de bancada ocupando até 1760 px com áreas nomeadas; topo com resumo de backtest e quatro indicadores principais sem cartão genérico; em seguida simulador econômico Newsvendor ao lado do gráfico de série temporal (real × P50 × faixa P50–P95 × pedido ótimo); depois calibração de quantis e importância SHAP lado a lado; por fim diagnóstico de drift (PSI/KS) e tabela ordenável das 33 famílias.
+Ordem de leitura: 1) economia financeira líquida da política Newsvendor contra o baseline sazonal e o LightGBM ponto; 2) impacto da escolha de custos de ruptura e excesso no simulador interativo; 3) aderência diária da faixa probabilística nas séries reais; 4) calibração dos quantis, drivers SHAP e estabilidade temporal (drift); 5) detalhamento auditável por família.
+Motion: apenas transição curta (140 ms) em hover/foco e realce breve em mudança de valor no simulador; nada se move em repouso.
+Recusado: tema escuro com neon, cartões idênticos com ícones e bordas arredondadas grandes, animações de entrada por rolagem e dependência de bibliotecas externas via CDN.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Previsão Probabilística e Reposição Newsvendor — Corporación Favorita</title>
+<style>
+  :root {
+    --papel: #F6F7F5;
+    --superficie: #FFFFFF;
+    --superficie-suave: #EEF2F0;
+    --texto: #19211F;
+    --texto-sec: #4E5D58;
+    --fio: #D4DDD9;
+    --fio-forte: #B5C3BD;
+    --destaque: #1F5B4D;
+    --destaque-suave: #E3EFEA;
+    --ruptura: #A62B2B;
+    --ruptura-suave: #FBEAEA;
+    --atencao: #9A5B13;
+    --atencao-suave: #FCF3E4;
+    --ok: #1E6B47;
+    --ok-suave: #E4F3EC;
+    --fonte-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --fonte-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  html {
+    background: var(--papel);
+    color: var(--texto);
+    font-family: var(--fonte-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    scrollbar-color: var(--fio-forte) var(--papel);
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--papel);
+    color: var(--texto);
+  }
+
+  ::selection {
+    background: var(--destaque);
+    color: #FFFFFF;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--destaque);
+    outline-offset: 2px;
+  }
+
+  .pagina {
+    max-width: 1760px;
+    margin: 0 auto;
+    padding: 20px 28px 40px;
+  }
+
+  /* Cabecalho de bancada */
+  .cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--texto);
+    margin-bottom: 18px;
+  }
+
+  .cabecalho h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .subtitulo {
+    margin: 5px 0 0;
+    color: var(--texto-sec);
+    font-size: 13.5px;
+    max-width: 82ch;
+    text-wrap: pretty;
+  }
+
+  .meta-fonte {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12.5px;
+    color: var(--texto-sec);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .meta-fonte span {
+    padding-left: 12px;
+    border-left: 1px solid var(--fio-forte);
+  }
+
+  .meta-fonte span:first-child {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .aviso-premissa {
+    background: var(--superficie);
+    border: 1px solid var(--fio);
+    border-left: 3px solid var(--destaque);
+    padding: 9px 14px;
+    font-size: 12.5px;
+    color: var(--texto-sec);
+    margin-bottom: 18px;
+    border-radius: 2px;
+  }
+
+  .aviso-premissa strong {
+    color: var(--texto);
+  }
+
+  /* Faixa principal de indicadores (fios, sem cartoes iguais) */
+  .faixa-kpi {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr 1fr 1fr;
+    gap: 0;
+    background: var(--superficie);
+    border: 1px solid var(--fio);
+    border-radius: 3px;
+    margin-bottom: 20px;
+  }
+
+  .kpi-bloco {
+    padding: 16px 20px;
+    border-right: 1px solid var(--fio);
+    min-width: 0;
+  }
+
+  .kpi-bloco:last-child { border-right: none; }
+  .kpi-destaque { background: var(--destaque-suave); }
+
+  .kpi-rotulo {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--texto-sec);
+    margin-bottom: 6px;
+  }
+
+  .kpi-valor {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--texto);
+  }
+
+  .kpi-destaque .kpi-valor { color: var(--destaque); }
+
+  .kpi-detalhe {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--texto-sec);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Secoes e grades */
+  .grade-duas {
+    display: grid;
+    grid-template-columns: var(--colunas, 1fr 1fr);
+    gap: 20px;
+    margin-bottom: 20px;
+    align-items: start;
+  }
+
+  .grade-duas > * {
+    --colunas: initial;
+    min-width: 0;
+  }
+
+  .painel {
+    background: var(--superficie);
+    border: 1px solid var(--fio);
+    border-radius: 3px;
+    padding: 18px 20px;
+    min-width: 0;
+  }
+
+  .painel-topo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--fio);
+    margin-bottom: 14px;
+  }
+
+  .painel h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--texto);
+  }
+
+  .painel-legenda {
+    font-size: 12px;
+    color: var(--texto-sec);
+  }
+
+  /* Controles de bancada */
+  .controles-linha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  select, input[type="search"] {
+    font-family: var(--fonte-sans);
+    font-size: 13px;
+    color: var(--texto);
+    background: var(--superficie);
+    border: 1px solid var(--fio-forte);
+    border-radius: 3px;
+    padding: 5px 10px;
+    height: 32px;
+  }
+
+  button.btn {
+    font-family: var(--fonte-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--texto);
+    background: var(--superficie-suave);
+    border: 1px solid var(--fio-forte);
+    border-radius: 3px;
+    padding: 5px 12px;
+    height: 32px;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  button.btn:hover {
+    background: var(--destaque-suave);
+    border-color: var(--destaque);
+  }
+
+  button.btn-ativo {
+    background: var(--destaque);
+    border-color: var(--destaque);
+    color: #FFFFFF;
+  }
+
+  button.btn-ativo:hover {
+    background: #17473B;
+  }
+
+  /* Simulador Newsvendor */
+  .sim-perfis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .sim-perfil {
+    background: var(--papel);
+    border: 1px solid var(--fio);
+    border-radius: 3px;
+    padding: 11px 12px;
+  }
+
+  .sim-perfil-cab {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .sim-perfil-nome {
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .sim-q-badge {
+    font-family: var(--fonte-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--destaque);
+    background: var(--destaque-suave);
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .controle-slider {
+    margin-bottom: 8px;
+  }
+
+  .controle-slider:last-child { margin-bottom: 0; }
+
+  .controle-slider label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--texto-sec);
+    margin-bottom: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .controle-slider strong {
+    color: var(--texto);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .controle-slider input[type="range"] {
+    width: 100%;
+    accent-color: var(--destaque);
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .sim-resumo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--fio);
+  }
+
+  .sim-metrica {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim-metrica .rot {
+    font-size: 11.5px;
+    color: var(--texto-sec);
+  }
+
+  .sim-metrica .val {
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sim-metrica .sub {
+    font-size: 11.5px;
+    color: var(--texto-sec);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .val-positivo { color: var(--ok); }
+  .val-ruptura { color: var(--ruptura); }
+
+  /* Area SVG responsiva */
+  .grafico-caixa {
+    width: 100%;
+    min-height: 280px;
+    position: relative;
+  }
+
+  .grafico-caixa svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .legenda-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--texto-sec);
+    margin-top: 8px;
+  }
+
+  .legenda-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .amostra-cor {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    border-radius: 1px;
+  }
+
+  .amostra-faixa {
+    display: inline-block;
+    width: 14px;
+    height: 10px;
+    border-radius: 1px;
+  }
+
+  /* Tabelas tecnicas */
+  .tabela-wrap {
+    width: 100%;
+    overflow-x: auto;
+    max-height: 480px;
+    border-top: 1px solid var(--fio);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--fio);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--superficie-suave);
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--texto);
+    white-space: nowrap;
+    z-index: 1;
+  }
+
+  th.ordenavel { cursor: pointer; user-select: none; }
+  th.ordenavel:hover { background: var(--destaque-suave); }
+
+  th.num, td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  tbody tr:hover {
+    background: #F3F6F4;
+  }
+
+  .selo {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+
+  .selo-estavel { background: var(--ok-suave); color: var(--ok); }
+  .selo-atencao { background: var(--atencao-suave); color: var(--atencao); }
+  .selo-critico { background: var(--ruptura-suave); color: var(--ruptura); }
+  .selo-perfil { background: var(--superficie-suave); color: var(--texto-sec); }
+
+  .barra-celula {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  .barra-trilho {
+    width: 72px;
+    height: 7px;
+    background: var(--superficie-suave);
+    border-radius: 1px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .barra-preenchimento {
+    height: 100%;
+    background: var(--destaque);
+  }
+
+  .rodape-bloco {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--texto-sec);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .formula {
+    font-family: var(--fonte-mono);
+    font-size: 12px;
+    color: var(--texto);
+  }
+
+  @media (max-width: 1120px) {
+    .faixa-kpi { grid-template-columns: 1fr 1fr; }
+    .kpi-bloco { border-bottom: 1px solid var(--fio); }
+    .grade-duas { grid-template-columns: 1fr; }
+    .sim-perfis { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .pagina { padding: 14px 14px 28px; }
+    .faixa-kpi { grid-template-columns: 1fr; }
+    .kpi-bloco { border-right: none; }
+    .sim-resumo { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="pagina">
+  <header class="cabecalho">
+    <div>
+      <h1>Previsão probabilística de demanda e política de reposição</h1>
+      <p class="subtitulo">Backtest temporal em três janelas fechadas (54 lojas, 33 famílias, Corporación Favorita) ligando previsão quantílica em LightGBM à decisão econômica de compra via razão crítica de Newsvendor.</p>
+    </div>
+    <div class="meta-fonte" id="meta-fonte"></div>
+  </header>
+
+  <div class="aviso-premissa">
+    <strong>Premissa econômica explícita:</strong> a base pública Corporación Favorita registra demanda diária em unidades (<code>sales</code>), sem preço ou margem unitária. Os custos unitários de ruptura (<em>c<sub>u</sub></em>) e excesso/perda (<em>c<sub>o</sub></em>) abaixo são parâmetros econômicos transparentes de simulação, calibrados por perecibilidade e ajustáveis em tempo real no simulador.
+  </div>
+
+  <section class="faixa-kpi" id="faixa-kpi" aria-label="Indicadores principais do backtest"></section>
+
+  <div class="grade-duas" style="--colunas: 1.08fr 1fr;">
+    <section class="painel" aria-label="Simulador econômico Newsvendor">
+      <div class="painel-topo">
+        <div>
+          <h2>Simulador de política Newsvendor</h2>
+          <div class="painel-legenda">Recalcula sobre a grade real de previsões do backtest (<span class="formula">q* = c_u / (c_u + c_o)</span>).</div>
+        </div>
+        <button type="button" class="btn" id="btn-reset-sim">Restaurar premissas padrão</button>
+      </div>
+
+      <div class="sim-perfis" id="sim-perfis"></div>
+
+      <div class="sim-resumo" id="sim-resumo"></div>
+
+      <div class="tabela-wrap" style="margin-top: 12px; max-height: 220px;">
+        <table id="tabela-politicas">
+          <thead>
+            <tr>
+              <th>Política avaliada</th>
+              <th class="num">Taxa atendimento</th>
+              <th class="num">Custo ruptura ($)</th>
+              <th class="num">Custo excesso ($)</th>
+              <th class="num">Custo total ($)</th>
+              <th class="num">Vs. baseline</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="rodape-bloco">
+        <span>Conferência financeira independente DuckDB × pandas: <strong id="status-conferencia">verificado</strong></span>
+        <span id="rodape-obs-backtest"></span>
+      </div>
+    </section>
+
+    <section class="painel" aria-label="Série temporal real versus previsão probabilística">
+      <div class="painel-topo">
+        <div>
+          <h2>Demanda diária real × faixa probabilística</h2>
+          <div class="painel-legenda" id="legenda-serie">Última janela fechada (02/08/2017 a 15/08/2017)</div>
+        </div>
+        <div class="controles-linha">
+          <label for="seletor-serie" style="font-size:12px;color:var(--texto-sec);">Série:</label>
+          <select id="seletor-serie"></select>
+        </div>
+      </div>
+      <div class="grafico-caixa" id="grafico-serie"></div>
+      <div class="legenda-inline">
+        <span class="legenda-item"><span class="amostra-cor" style="background:#19211F;height:2.5px;"></span>Real (vendas)</span>
+        <span class="legenda-item"><span class="amostra-cor" style="background:#1F5B4D;height:2.5px;"></span>Pedido Newsvendor</span>
+        <span class="legenda-item"><span class="amostra-cor" style="background:#7A8A84;border-top:2px dashed #7A8A84;height:0;"></span>Baseline sazonal</span>
+        <span class="legenda-item"><span class="amostra-faixa" style="background:rgba(31,91,77,0.16);border:1px solid rgba(31,91,77,0.35);"></span>Faixa P50–P95</span>
+      </div>
+      <div class="rodape-bloco" id="resumo-serie-ativa"></div>
+    </section>
+  </div>
+
+  <div class="grade-duas" style="--colunas: 1fr 1.15fr;">
+    <section class="painel" aria-label="Calibração dos quantis e métricas de backtest">
+      <div class="painel-topo">
+        <div>
+          <h2>Calibração dos quantis e acurácia temporal</h2>
+          <div class="painel-legenda">Cobertura empírica medida nas 3 janelas fechadas contra o quantil nominal.</div>
+        </div>
+      </div>
+      <div class="grafico-caixa" id="grafico-calibracao" style="min-height: 235px;"></div>
+      <div class="tabela-wrap" style="margin-top: 10px; max-height: 230px;">
+        <table id="tabela-metricas">
+          <thead>
+            <tr>
+              <th>Modelo</th>
+              <th>Janela</th>
+              <th class="num">WAPE</th>
+              <th class="num">RMSLE</th>
+              <th class="num">MAE (un.)</th>
+              <th class="num">Viés</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="painel" aria-label="Importância SHAP por atributo">
+      <div class="painel-topo">
+        <div>
+          <h2>Explicabilidade do modelo (SHAP TreeExplainer)</h2>
+          <div class="painel-legenda" id="legenda-shap">Contribuição média absoluta na escala log1p(vendas).</div>
+        </div>
+        <div class="controles-linha" id="filtros-shap">
+          <button type="button" class="btn btn-ativo" data-perfil="global">Global (top 12)</button>
+          <button type="button" class="btn" data-perfil="perecivel_curto">Perecível curto</button>
+          <button type="button" class="btn" data-perfil="semiperecivel">Semiperecível</button>
+          <button type="button" class="btn" data-perfil="mercearia_seco">Mercearia / seco</button>
+        </div>
+      </div>
+      <div class="grafico-caixa" id="grafico-shap" style="min-height: 360px;"></div>
+      <div class="rodape-bloco" id="rodape-shap"></div>
+    </section>
+  </div>
+
+  <section class="painel" style="margin-bottom: 20px;" aria-label="Diagnóstico de drift temporal">
+    <div class="painel-topo">
+      <div>
+        <h2>Monitor de drift temporal (PSI e teste KS)</h2>
+        <div class="painel-legenda" id="legenda-drift"></div>
+      </div>
+    </div>
+    <div class="tabela-wrap" style="max-height: 280px;">
+      <table id="tabela-drift">
+        <thead>
+          <tr>
+            <th>Variável monitorada</th>
+            <th class="num">Média referência</th>
+            <th class="num">Média recente</th>
+            <th class="num">Variação</th>
+            <th class="num">PSI</th>
+            <th>Status PSI</th>
+            <th class="num">Estatística KS</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="painel" aria-label="Desempenho detalhado por família de produto">
+    <div class="painel-topo">
+      <div>
+        <h2>Desempenho por família de produto (33 famílias)</h2>
+        <div class="painel-legenda">Clique no cabeçalho para ordenar; premissas padrão de custo.</div>
+      </div>
+      <div class="controles-linha">
+        <select id="filtro-perfil-familia" aria-label="Filtrar por perfil econômico">
+          <option value="todos">Todos os perfis</option>
+          <option value="perecivel_curto">Perecível curto</option>
+          <option value="semiperecivel">Semiperecível</option>
+          <option value="mercearia_seco">Mercearia / seco</option>
+        </select>
+        <input type="search" id="busca-familia" placeholder="Filtrar família..." aria-label="Buscar família">
+      </div>
+    </div>
+    <div class="tabela-wrap">
+      <table id="tabela-familias">
+        <thead>
+          <tr>
+            <th class="ordenavel" data-col="familia">Família</th>
+            <th class="ordenavel" data-col="perfil">Perfil</th>
+            <th class="num ordenavel" data-col="quantil_otimo">q* ótimo</th>
+            <th class="num ordenavel" data-col="demanda_real">Demanda real (un.)</th>
+            <th class="num ordenavel" data-col="wape_baseline">WAPE baseline</th>
+            <th class="num ordenavel" data-col="wape_lgbm">WAPE LightGBM</th>
+            <th class="num ordenavel" data-col="custo_baseline">Custo baseline ($)</th>
+            <th class="num ordenavel" data-col="custo_newsvendor">Custo Newsvendor ($)</th>
+            <th class="num ordenavel" data-col="economia_vs_baseline" aria-sort="descending">Economia ($)</th>
+            <th class="num ordenavel" data-col="economia_vs_baseline_pct">Economia (%)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="rodape-bloco">
+      <span>Fonte: Corporación Favorita (espelho público HuggingFace) · Base limpa em DuckDB sem linhas pré-inauguração</span>
+      <span id="contagem-familias"></span>
+    </div>
+  </section>
+</main>
+
+<script type="application/json" id="dados-painel">{"qualidade_ingestao": {"total_linhas_brutas": 3000888, "total_linhas_ativas": 2778831, "linhas_pre_inauguracao_removidas": 222057, "linhas_vendas_negativas": 0, "lojas_unicas": 54, "familias_unicas": 33, "data_minima": "2013-01-01", "data_maxima": "2017-08-15", "datas_ausentes_no_calendario": ["2013-12-25", "2014-12-25", "2015-12-25", "2016-12-25"], "nulos_petroleo_antes_ffill": 525, "nulos_petroleo_apos_ffill": 1, "conferencia_duckdb_vs_pandas_ok": true}, "configuracao_backtest": {"janelas": [{"nome": "janela_1", "inicio": "2017-06-21", "fim": "2017-07-04"}, {"nome": "janela_2", "inicio": "2017-07-12", "fim": "2017-07-25"}, {"nome": "janela_3", "inicio": "2017-08-02", "fim": "2017-08-15"}], "quantis": [0.5, 0.7, 0.8, 0.9, 0.95], "n_estimadores": 300, "observacoes_backtest": 74844, "tempo_treino_segundos": 141.85}, "perfis_economicos": {"perecivel_curto": {"nome": "perecivel_curto", "custo_ruptura": 3.2, "custo_excesso": 2.6, "razao_critica": 0.5517, "descricao": "Validade curta (FLV, padaria, acougue, peixaria, prontos): excesso vira descarte rapido."}, "semiperecivel": {"nome": "semiperecivel", "custo_ruptura": 3.0, "custo_excesso": 1.2, "razao_critica": 0.7143, "descricao": "Resfriados, laticinios, ovos e bebidas: tolera estoque entre ciclos com risco moderado."}, "mercearia_seco": {"nome": "mercearia_seco", "custo_ruptura": 2.8, "custo_excesso": 0.45, "razao_critica": 0.8615, "descricao": "Secos, limpeza e nao-alimentos: excesso custa capital/espaco, ruptura perde venda."}}, "metricas_modelos": [{"modelo": "baseline_sazonal", "janela": "janela_1", "wape": 0.14867, "rmsle": 0.43485, "mae": 71.8496, "vies_percentual": 0.02185, "pinball_medio": null, "cobertura_p50": null, "cobertura_p80": null, "cobertura_p90": null}, {"modelo": "lgbm_ponto", "janela": "janela_1", "wape": 0.11147, "rmsle": 0.37844, "mae": 53.8737, "vies_percentual": 0.01142, "pinball_medio": null, "cobertura_p50": null, "cobertura_p80": null, "cobertura_p90": null}, {"modelo": "lgbm_quantilico_p50", "janela": "janela_1", "wape": 0.10464, "rmsle": 0.3839, "mae": 50.57, "vies_percentual": 0.00343, "pinball_medio": 18.5302, "cobertura_p50": 0.5631, "cobertura_p80": 0.8282, "cobertura_p90": 0.9117}, {"modelo": "baseline_sazonal", "janela": "janela_2", "wape": 0.13452, "rmsle": 0.43687, "mae": 61.9437, "vies_percentual": 0.04345, "pinball_medio": null, "cobertura_p50": null, "cobertura_p80": null, "cobertura_p90": null}, {"modelo": "lgbm_ponto", "janela": "janela_2", "wape": 0.1178, "rmsle": 0.39007, "mae": 54.2448, "vies_percentual": -0.01011, "pinball_medio": null, "cobertura_p50": null, "cobertura_p80": null, "cobertura_p90": null}, {"modelo": "lgbm_quantilico_p50", "janela": "janela_2", "wape": 0.11516, "rmsle": 0.39456, "mae": 53.031, "vies_percentual": -0.01849, "pinball_medio": 20.1349, "cobertura_p50": 0.5545, "cobertura_p80": 0.8089, "cobertura_p90": 0.8943}, {"modelo": "baseline_sazonal", "janela": "janela_3", "wape": 0.17732, "rmsle": 0.53747, "mae": 81.3464, "vies_percentual": 0.04059, "pinball_medio": null, "cobertura_p50": null, "cobertura_p80": null, "cobertura_p90": null}, {"modelo": "lgbm_ponto", "janela": "janela_3", "wape": 0.14886, "rmsle": 0.39676, "mae": 68.2869, "vies_percentual": 0.05122, "pinball_medio": null, "cobertura_p50": null, "cobertura_p80": null, "cobertura_p90": null}, {"modelo": "lgbm_quantilico_p50", "janela": "janela_3", "wape": 0.14017, "rmsle": 0.40845, "mae": 64.3009, "vies_percentual": 0.0333, "pinball_medio": 23.7155, "cobertura_p50": 0.6095, "cobertura_p80": 0.8459, "cobertura_p90": 0.92}, {"modelo": "baseline_sazonal", "janela": "consolidado", "wape": 0.1534, "rmsle": 0.47217, "mae": 71.7132, "vies_percentual": 0.03508, "pinball_medio": null, "cobertura_p50": null, "cobertura_p80": null, "cobertura_p90": null}, {"modelo": "lgbm_ponto", "janela": "consolidado", "wape": 0.12578, "rmsle": 0.38849, "mae": 58.8018, "vies_percentual": 0.01737, "pinball_medio": null, "cobertura_p50": null, "cobertura_p80": null, "cobertura_p90": null}, {"modelo": "lgbm_quantilico_p50", "janela": "consolidado", "wape": 0.11971, "rmsle": 0.39576, "mae": 55.9673, "vies_percentual": 0.00601, "pinball_medio": 20.7935, "cobertura_p50": 0.5757, "cobertura_p80": 0.8277, "cobertura_p90": 0.9086}], "calibracao_quantis": [{"quantil_label": "P50", "quantil_nominal": 0.5, "cobertura_empirica_total": 0.5757, "cobertura_empirica_ativos": 0.5036, "pinball_loss": 27.9837}, {"quantil_label": "P70", "quantil_nominal": 0.7, "cobertura_empirica_total": 0.7446, "cobertura_empirica_ativos": 0.7013, "pinball_loss": 26.2578}, {"quantil_label": "P80", "quantil_nominal": 0.8, "cobertura_empirica_total": 0.8277, "cobertura_empirica_ativos": 0.7984, "pinball_loss": 22.819}, {"quantil_label": "P90", "quantil_nominal": 0.9, "cobertura_empirica_total": 0.9086, "cobertura_empirica_ativos": 0.8931, "pinball_loss": 16.0558}, {"quantil_label": "P95", "quantil_nominal": 0.95, "cobertura_empirica_total": 0.954, "cobertura_empirica_ativos": 0.9461, "pinball_loss": 10.8514}], "financeiro_politicas": [{"politica": "baseline_sazonal", "perfil": "mercearia_seco", "unidades_demanda_real": 14895004.86, "unidades_pedidas": 15458868.36, "unidades_ruptura": 1007483.39, "unidades_excesso": 1571346.89, "taxa_atendimento": 0.932361, "custo_ruptura_total": 2820953.48, "custo_excesso_total": 707106.1, "custo_total": 3528059.58}, {"politica": "baseline_sazonal", "perfil": "perecivel_curto", "unidades_demanda_real": 8521680.0, "unidades_pedidas": 8776992.39, "unidades_ruptura": 341740.78, "unidades_excesso": 597053.18, "taxa_atendimento": 0.959897, "custo_ruptura_total": 1093570.51, "custo_excesso_total": 1552338.26, "custo_total": 2645908.77}, {"politica": "baseline_sazonal", "perfil": "semiperecivel", "unidades_demanda_real": 11573350.0, "unidades_pedidas": 11981452.07, "unidades_ruptura": 720789.5, "unidades_excesso": 1128891.57, "taxa_atendimento": 0.93772, "custo_ruptura_total": 2162368.51, "custo_excesso_total": 1354669.89, "custo_total": 3517038.4}, {"politica": "baseline_sazonal", "perfil": "consolidado", "unidades_demanda_real": 34990034.85, "unidades_pedidas": 36217312.82, "unidades_ruptura": 2070013.67, "unidades_excesso": 3297291.64, "taxa_atendimento": 0.94084, "custo_ruptura_total": 6076892.5, "custo_excesso_total": 3614114.24, "custo_total": 9691006.74}, {"politica": "lgbm_ponto", "perfil": "mercearia_seco", "unidades_demanda_real": 14895004.86, "unidades_pedidas": 15134005.36, "unidades_ruptura": 853097.05, "unidades_excesso": 1092097.55, "taxa_atendimento": 0.942726, "custo_ruptura_total": 2388671.75, "custo_excesso_total": 491443.9, "custo_total": 2880115.65}, {"politica": "lgbm_ponto", "perfil": "perecivel_curto", "unidades_demanda_real": 8521680.0, "unidades_pedidas": 8660323.87, "unidades_ruptura": 349814.27, "unidades_excesso": 488458.15, "taxa_atendimento": 0.95895, "custo_ruptura_total": 1119405.66, "custo_excesso_total": 1269991.19, "custo_total": 2389396.85}, {"politica": "lgbm_ponto", "perfil": "semiperecivel", "unidades_demanda_real": 11573350.0, "unidades_pedidas": 11803377.23, "unidades_ruptura": 693733.63, "unidades_excesso": 923760.86, "taxa_atendimento": 0.940058, "custo_ruptura_total": 2081200.9, "custo_excesso_total": 1108513.04, "custo_total": 3189713.94}, {"politica": "lgbm_ponto", "perfil": "consolidado", "unidades_demanda_real": 34990034.85, "unidades_pedidas": 35597706.46, "unidades_ruptura": 1896644.95, "unidades_excesso": 2504316.56, "taxa_atendimento": 0.945795, "custo_ruptura_total": 5589278.31, "custo_excesso_total": 2869948.12, "custo_total": 8459226.43}, {"politica": "lgbm_q80_fixo", "perfil": "mercearia_seco", "unidades_demanda_real": 14895004.86, "unidades_pedidas": 16693139.42, "unidades_ruptura": 381287.29, "unidades_excesso": 2179421.85, "taxa_atendimento": 0.974402, "custo_ruptura_total": 1067604.4, "custo_excesso_total": 980739.83, "custo_total": 2048344.23}, {"politica": "lgbm_q80_fixo", "perfil": "perecivel_curto", "unidades_demanda_real": 8521680.0, "unidades_pedidas": 9520041.28, "unidades_ruptura": 105225.31, "unidades_excesso": 1103586.59, "taxa_atendimento": 0.987652, "custo_ruptura_total": 336720.98, "custo_excesso_total": 2869325.14, "custo_total": 3206046.12}, {"politica": "lgbm_q80_fixo", "perfil": "semiperecivel", "unidades_demanda_real": 11573350.0, "unidades_pedidas": 13093025.79, "unidades_ruptura": 358115.38, "unidades_excesso": 1877791.17, "taxa_atendimento": 0.969057, "custo_ruptura_total": 1074346.13, "custo_excesso_total": 2253349.41, "custo_total": 3327695.54}, {"politica": "lgbm_q80_fixo", "perfil": "consolidado", "unidades_demanda_real": 34990034.85, "unidades_pedidas": 39306206.49, "unidades_ruptura": 844627.97, "unidades_excesso": 5160799.61, "taxa_atendimento": 0.975861, "custo_ruptura_total": 2478671.51, "custo_excesso_total": 6103414.37, "custo_total": 8582085.88}, {"politica": "lgbm_quantilico_newsvendor", "perfil": "mercearia_seco", "unidades_demanda_real": 14895004.86, "unidades_pedidas": 17320299.65, "unidades_ruptura": 279880.85, "unidades_excesso": 2705175.64, "taxa_atendimento": 0.98121, "custo_ruptura_total": 783666.37, "custo_excesso_total": 1217329.04, "custo_total": 2000995.41}, {"politica": "lgbm_quantilico_newsvendor", "perfil": "perecivel_curto", "unidades_demanda_real": 8521680.0, "unidades_pedidas": 8763444.14, "unidades_ruptura": 290505.11, "unidades_excesso": 532269.26, "taxa_atendimento": 0.96591, "custo_ruptura_total": 929616.36, "custo_excesso_total": 1383900.07, "custo_total": 2313516.43}, {"politica": "lgbm_quantilico_newsvendor", "perfil": "semiperecivel", "unidades_demanda_real": 11573350.0, "unidades_pedidas": 12573817.06, "unidades_ruptura": 453190.69, "unidades_excesso": 1453657.75, "taxa_atendimento": 0.960842, "custo_ruptura_total": 1359572.06, "custo_excesso_total": 1744389.3, "custo_total": 3103961.36}, {"politica": "lgbm_quantilico_newsvendor", "perfil": "consolidado", "unidades_demanda_real": 34990034.85, "unidades_pedidas": 38657560.86, "unidades_ruptura": 1023576.65, "unidades_excesso": 4691102.65, "taxa_atendimento": 0.970747, "custo_ruptura_total": 3072854.79, "custo_excesso_total": 4345618.41, "custo_total": 7418473.2}], "conferencia_financeira_duckdb_ok": true, "por_familia": [{"familia": "GROCERY I", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 10269291.9, "wape_baseline": 0.1415, "wape_lgbm": 0.1048, "custo_baseline": 1884277.12, "custo_lgbm_ponto": 1494209.38, "custo_newsvendor": 1023781.22, "economia_vs_baseline": 860495.9, "economia_vs_baseline_pct": 45.67, "ruptura_un_newsvendor": 114983.0, "excesso_un_newsvendor": 1559619.4}, {"familia": "CLEANING", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 2760148.0, "wape_baseline": 0.2277, "wape_lgbm": 0.1696, "custo_baseline": 813831.09, "custo_lgbm_ponto": 649724.67, "custo_newsvendor": 513990.81, "economia_vs_baseline": 299840.28, "economia_vs_baseline_pct": 36.84, "ruptura_un_newsvendor": 84337.9, "excesso_un_newsvendor": 617432.8}, {"familia": "BEVERAGES", "perfil": "semiperecivel", "quantil_otimo": 0.714, "demanda_real": 7932522.0, "wape_baseline": 0.1647, "wape_lgbm": 0.1446, "custo_baseline": 2522675.4, "custo_lgbm_ponto": 2317423.84, "custo_newsvendor": 2231535.27, "economia_vs_baseline": 291140.13, "economia_vs_baseline_pct": 11.54, "ruptura_un_newsvendor": 361568.9, "excesso_un_newsvendor": 955690.4}, {"familia": "PRODUCE", "perfil": "perecivel_curto", "quantil_otimo": 0.552, "demanda_real": 5304414.4, "wape_baseline": 0.0948, "wape_lgbm": 0.0842, "custo_baseline": 1405276.71, "custo_lgbm_ponto": 1249614.28, "custo_newsvendor": 1220479.39, "economia_vs_baseline": 184797.32, "economia_vs_baseline_pct": 13.15, "ruptura_un_newsvendor": 128552.8, "excesso_un_newsvendor": 311196.4}, {"familia": "HOME CARE", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 701356.0, "wape_baseline": 0.2021, "wape_lgbm": 0.167, "custo_baseline": 234999.75, "custo_lgbm_ponto": 199393.29, "custo_newsvendor": 121257.93, "economia_vs_baseline": 113741.82, "economia_vs_baseline_pct": 48.4, "ruptura_un_newsvendor": 22157.3, "excesso_un_newsvendor": 131594.4}, {"familia": "PERSONAL CARE", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 701928.0, "wape_baseline": 0.2022, "wape_lgbm": 0.1477, "custo_baseline": 208667.99, "custo_lgbm_ponto": 167933.47, "custo_newsvendor": 121247.04, "economia_vs_baseline": 87420.95, "economia_vs_baseline_pct": 41.89, "ruptura_un_newsvendor": 19251.9, "excesso_un_newsvendor": 149648.4}, {"familia": "SCHOOL AND OFFICE SUPPLIES", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 50489.0, "wape_baseline": 0.9347, "wape_lgbm": 0.6994, "custo_baseline": 128725.51, "custo_lgbm_ponto": 95491.27, "custo_newsvendor": 44833.63, "economia_vs_baseline": 83891.88, "economia_vs_baseline_pct": 65.17, "ruptura_un_newsvendor": 14434.5, "excesso_un_newsvendor": 9815.5}, {"familia": "POULTRY", "perfil": "perecivel_curto", "quantil_otimo": 0.552, "demanda_real": 875430.1, "wape_baseline": 0.139, "wape_lgbm": 0.1187, "custo_baseline": 342544.86, "custo_lgbm_ponto": 298225.33, "custo_newsvendor": 290551.67, "economia_vs_baseline": 51993.19, "economia_vs_baseline_pct": 15.18, "ruptura_un_newsvendor": 39094.5, "excesso_un_newsvendor": 63634.3}, {"familia": "BREAD/BAKERY", "perfil": "perecivel_curto", "quantil_otimo": 0.552, "demanda_real": 1236202.2, "wape_baseline": 0.1214, "wape_lgbm": 0.1132, "custo_baseline": 426775.95, "custo_lgbm_ponto": 405889.12, "custo_newsvendor": 377282.58, "economia_vs_baseline": 49493.37, "economia_vs_baseline_pct": 11.6, "ruptura_un_newsvendor": 53553.5, "excesso_un_newsvendor": 79196.7}, {"familia": "DAIRY", "perfil": "semiperecivel", "quantil_otimo": 0.714, "demanda_real": 1976347.0, "wape_baseline": 0.1185, "wape_lgbm": 0.1031, "custo_baseline": 388338.9, "custo_lgbm_ponto": 315729.2, "custo_newsvendor": 349733.14, "economia_vs_baseline": 38605.76, "economia_vs_baseline_pct": 9.94, "ruptura_un_newsvendor": 20199.1, "excesso_un_newsvendor": 240946.6}, {"familia": "MEATS", "perfil": "perecivel_curto", "quantil_otimo": 0.552, "demanda_real": 856611.7, "wape_baseline": 0.1348, "wape_lgbm": 0.1215, "custo_baseline": 331770.23, "custo_lgbm_ponto": 305836.67, "custo_newsvendor": 296212.98, "economia_vs_baseline": 35557.25, "economia_vs_baseline_pct": 10.72, "ruptura_un_newsvendor": 49258.5, "excesso_un_newsvendor": 53302.2}, {"familia": "DELI", "perfil": "semiperecivel", "quantil_otimo": 0.714, "demanda_real": 701342.2, "wape_baseline": 0.1474, "wape_lgbm": 0.1197, "custo_baseline": 191584.34, "custo_lgbm_ponto": 161628.12, "custo_newsvendor": 156971.38, "economia_vs_baseline": 34612.96, "economia_vs_baseline_pct": 18.07, "ruptura_un_newsvendor": 15223.0, "excesso_un_newsvendor": 92752.0}, {"familia": "LIQUOR,WINE,BEER", "perfil": "semiperecivel", "quantil_otimo": 0.714, "demanda_real": 221191.0, "wape_baseline": 0.2975, "wape_lgbm": 0.2592, "custo_baseline": 144607.95, "custo_lgbm_ponto": 130492.38, "custo_newsvendor": 124728.52, "economia_vs_baseline": 19879.43, "economia_vs_baseline_pct": 13.75, "ruptura_un_newsvendor": 22133.0, "excesso_un_newsvendor": 48608.0}, {"familia": "FROZEN FOODS", "perfil": "semiperecivel", "quantil_otimo": 0.714, "demanda_real": 295967.8, "wape_baseline": 0.1963, "wape_lgbm": 0.17, "custo_baseline": 111184.46, "custo_lgbm_ponto": 102958.35, "custo_newsvendor": 95988.4, "economia_vs_baseline": 15196.05, "economia_vs_baseline_pct": 13.67, "ruptura_un_newsvendor": 12485.0, "excesso_un_newsvendor": 48777.9}, {"familia": "EGGS", "perfil": "semiperecivel", "quantil_otimo": 0.714, "demanda_real": 445980.0, "wape_baseline": 0.1826, "wape_lgbm": 0.1686, "custo_baseline": 158647.35, "custo_lgbm_ponto": 161482.04, "custo_newsvendor": 145004.65, "economia_vs_baseline": 13642.7, "economia_vs_baseline_pct": 8.6, "ruptura_un_newsvendor": 21581.7, "excesso_un_newsvendor": 66882.9}, {"familia": "GROCERY II", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 70501.0, "wape_baseline": 0.3953, "wape_lgbm": 0.3634, "custo_baseline": 45973.5, "custo_lgbm_ponto": 52678.77, "custo_newsvendor": 32887.98, "economia_vs_baseline": 13085.52, "economia_vs_baseline_pct": 28.46, "ruptura_un_newsvendor": 6684.3, "excesso_un_newsvendor": 31493.4}, {"familia": "HOME AND KITCHEN I", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 70860.0, "wape_baseline": 0.4214, "wape_lgbm": 0.3437, "custo_baseline": 44493.01, "custo_lgbm_ponto": 39107.23, "custo_newsvendor": 31728.12, "economia_vs_baseline": 12764.9, "economia_vs_baseline_pct": 28.69, "ruptura_un_newsvendor": 3236.3, "excesso_un_newsvendor": 50370.1}, {"familia": "HOME AND KITCHEN II", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 68138.0, "wape_baseline": 0.4002, "wape_lgbm": 0.3248, "custo_baseline": 40730.45, "custo_lgbm_ponto": 42381.36, "custo_newsvendor": 31967.8, "economia_vs_baseline": 8762.65, "economia_vs_baseline_pct": 21.51, "ruptura_un_newsvendor": 5481.6, "excesso_un_newsvendor": 36931.9}, {"familia": "PREPARED FOODS", "perfil": "perecivel_curto", "quantil_otimo": 0.552, "demanda_real": 203004.9, "wape_baseline": 0.1805, "wape_lgbm": 0.1642, "custo_baseline": 105287.09, "custo_lgbm_ponto": 98221.14, "custo_newsvendor": 98271.45, "economia_vs_baseline": 7015.64, "economia_vs_baseline_pct": 6.66, "ruptura_un_newsvendor": 14825.3, "excesso_un_newsvendor": 19550.2}, {"familia": "LINGERIE", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 16116.0, "wape_baseline": 0.5472, "wape_lgbm": 0.4869, "custo_baseline": 15448.41, "custo_lgbm_ponto": 16736.62, "custo_newsvendor": 8946.23, "economia_vs_baseline": 6502.18, "economia_vs_baseline_pct": 42.09, "ruptura_un_newsvendor": 1376.6, "excesso_un_newsvendor": 11315.0}, {"familia": "PLAYERS AND ELECTRONICS", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 25964.0, "wape_baseline": 0.3303, "wape_lgbm": 0.2953, "custo_baseline": 13461.75, "custo_lgbm_ponto": 14569.18, "custo_newsvendor": 7886.42, "economia_vs_baseline": 5575.33, "economia_vs_baseline_pct": 41.42, "ruptura_un_newsvendor": 809.1, "excesso_un_newsvendor": 12490.8}, {"familia": "LAWN AND GARDEN", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 35912.0, "wape_baseline": 0.3097, "wape_lgbm": 0.2829, "custo_baseline": 15548.42, "custo_lgbm_ponto": 18592.58, "custo_newsvendor": 10120.86, "economia_vs_baseline": 5427.56, "economia_vs_baseline_pct": 34.91, "ruptura_un_newsvendor": 980.4, "excesso_un_newsvendor": 16390.7}, {"familia": "CELEBRATION", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 29754.0, "wape_baseline": 0.4177, "wape_lgbm": 0.3782, "custo_baseline": 18816.41, "custo_lgbm_ponto": 21066.61, "custo_newsvendor": 13430.8, "economia_vs_baseline": 5385.61, "economia_vs_baseline_pct": 28.62, "ruptura_un_newsvendor": 1860.6, "excesso_un_newsvendor": 18269.0}, {"familia": "BEAUTY", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 13827.0, "wape_baseline": 0.4221, "wape_lgbm": 0.3485, "custo_baseline": 10566.49, "custo_lgbm_ponto": 9055.03, "custo_newsvendor": 5319.52, "economia_vs_baseline": 5246.97, "economia_vs_baseline_pct": 49.66, "ruptura_un_newsvendor": 579.7, "excesso_un_newsvendor": 8213.9}, {"familia": "AUTOMOTIVE", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 16457.0, "wape_baseline": 0.4281, "wape_lgbm": 0.3857, "custo_baseline": 11339.33, "custo_lgbm_ponto": 12658.0, "custo_newsvendor": 6617.58, "economia_vs_baseline": 4721.74, "economia_vs_baseline_pct": 41.64, "ruptura_un_newsvendor": 757.7, "excesso_un_newsvendor": 9991.1}, {"familia": "LADIESWEAR", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 25834.0, "wape_baseline": 0.3701, "wape_lgbm": 0.3428, "custo_baseline": 13822.27, "custo_lgbm_ponto": 15372.47, "custo_newsvendor": 9300.78, "economia_vs_baseline": 4521.5, "economia_vs_baseline_pct": 32.71, "ruptura_un_newsvendor": 881.1, "excesso_un_newsvendor": 15186.1}, {"familia": "MAGAZINES", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 14216.0, "wape_baseline": 0.4388, "wape_lgbm": 0.4104, "custo_baseline": 10133.81, "custo_lgbm_ponto": 11764.6, "custo_newsvendor": 6136.95, "economia_vs_baseline": 3996.86, "economia_vs_baseline_pct": 39.44, "ruptura_un_newsvendor": 769.6, "excesso_un_newsvendor": 8848.9}, {"familia": "PET SUPPLIES", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 19574.0, "wape_baseline": 0.3607, "wape_lgbm": 0.318, "custo_baseline": 10220.4, "custo_lgbm_ponto": 11607.36, "custo_newsvendor": 6249.14, "economia_vs_baseline": 3971.26, "economia_vs_baseline_pct": 38.86, "ruptura_un_newsvendor": 596.1, "excesso_un_newsvendor": 10178.2}, {"familia": "SEAFOOD", "perfil": "perecivel_curto", "quantil_otimo": 0.552, "demanda_real": 46016.6, "wape_baseline": 0.258, "wape_lgbm": 0.2297, "custo_baseline": 34253.92, "custo_lgbm_ponto": 31610.3, "custo_newsvendor": 30718.36, "economia_vs_baseline": 3535.56, "economia_vs_baseline_pct": 10.32, "ruptura_un_newsvendor": 5220.6, "excesso_un_newsvendor": 5389.4}, {"familia": "HARDWARE", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 3290.0, "wape_baseline": 0.8106, "wape_lgbm": 0.7227, "custo_baseline": 4259.74, "custo_lgbm_ponto": 4799.47, "custo_newsvendor": 2759.38, "economia_vs_baseline": 1500.36, "economia_vs_baseline_pct": 35.22, "ruptura_un_newsvendor": 372.7, "excesso_un_newsvendor": 3812.7}, {"familia": "HOME APPLIANCES", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 855.0, "wape_baseline": 1.498, "wape_lgbm": 1.2483, "custo_baseline": 1589.19, "custo_lgbm_ponto": 1744.89, "custo_newsvendor": 1424.91, "economia_vs_baseline": 164.28, "economia_vs_baseline_pct": 10.34, "ruptura_un_newsvendor": 149.7, "excesso_un_newsvendor": 2235.1}, {"familia": "BABY CARE", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 439.0, "wape_baseline": 1.377, "wape_lgbm": 1.2442, "custo_baseline": 988.19, "custo_lgbm_ponto": 1059.1, "custo_newsvendor": 881.81, "economia_vs_baseline": 106.37, "economia_vs_baseline_pct": 10.76, "ruptura_un_newsvendor": 154.9, "excesso_un_newsvendor": 996.0}, {"familia": "BOOKS", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "demanda_real": 55.0, "wape_baseline": 2.2273, "wape_lgbm": 2.2295, "custo_baseline": 166.75, "custo_lgbm_ponto": 170.29, "custo_newsvendor": 226.5, "economia_vs_baseline": -59.75, "economia_vs_baseline_pct": -35.83, "ruptura_un_newsvendor": 25.9, "excesso_un_newsvendor": 342.3}], "shap": {"amostra_observacoes": 3500, "escala": "log1p(vendas)", "global_top12": [{"feature": "vendas_media_mesmo_dow_4s", "rotulo": "Média mesmo dia da semana (4 sem.)", "shap_medio_abs": 1.18411, "participacao_pct": 44.95}, {"feature": "vendas_media_7d_d14", "rotulo": "Média móvel 7d (lag 14d)", "shap_medio_abs": 0.38374, "participacao_pct": 14.57}, {"feature": "familia", "rotulo": "Família de produto", "shap_medio_abs": 0.16981, "participacao_pct": 6.45}, {"feature": "vendas_lag_14", "rotulo": "Vendas t-14d", "shap_medio_abs": 0.14664, "participacao_pct": 5.57}, {"feature": "itens_promocao", "rotulo": "Itens em promoção no dia", "shap_medio_abs": 0.1423, "participacao_pct": 5.4}, {"feature": "vendas_media_14d_d14", "rotulo": "Média móvel 14d (lag 14d)", "shap_medio_abs": 0.11096, "participacao_pct": 4.21}, {"feature": "promocao_media_7d", "rotulo": "Média itens em promoção (7d)", "shap_medio_abs": 0.10351, "participacao_pct": 3.93}, {"feature": "vendas_media_28d_d14", "rotulo": "Média móvel 28d (lag 14d)", "shap_medio_abs": 0.07228, "participacao_pct": 2.74}, {"feature": "loja_id", "rotulo": "Loja", "shap_medio_abs": 0.04952, "participacao_pct": 1.88}, {"feature": "vendas_lag_56", "rotulo": "Vendas t-56d", "shap_medio_abs": 0.04619, "participacao_pct": 1.75}, {"feature": "eh_fim_de_semana", "rotulo": "Fim de semana", "shap_medio_abs": 0.03506, "participacao_pct": 1.33}, {"feature": "dia_mes", "rotulo": "Dia do mês", "shap_medio_abs": 0.03373, "participacao_pct": 1.28}], "por_perfil_top6": {"perecivel_curto": [{"feature": "vendas_media_mesmo_dow_4s", "rotulo": "Média mesmo dia da semana (4 sem.)", "shap_medio_abs": 1.21808, "participacao_pct": 47.4}, {"feature": "vendas_media_7d_d14", "rotulo": "Média móvel 7d (lag 14d)", "shap_medio_abs": 0.36408, "participacao_pct": 14.17}, {"feature": "familia", "rotulo": "Família de produto", "shap_medio_abs": 0.20731, "participacao_pct": 8.07}, {"feature": "itens_promocao", "rotulo": "Itens em promoção no dia", "shap_medio_abs": 0.13759, "participacao_pct": 5.35}, {"feature": "promocao_media_7d", "rotulo": "Média itens em promoção (7d)", "shap_medio_abs": 0.12258, "participacao_pct": 4.77}, {"feature": "vendas_lag_14", "rotulo": "Vendas t-14d", "shap_medio_abs": 0.09521, "participacao_pct": 3.7}], "semiperecivel": [{"feature": "vendas_media_mesmo_dow_4s", "rotulo": "Média mesmo dia da semana (4 sem.)", "shap_medio_abs": 1.23145, "participacao_pct": 46.93}, {"feature": "vendas_media_7d_d14", "rotulo": "Média móvel 7d (lag 14d)", "shap_medio_abs": 0.34896, "participacao_pct": 13.3}, {"feature": "itens_promocao", "rotulo": "Itens em promoção no dia", "shap_medio_abs": 0.2063, "participacao_pct": 7.86}, {"feature": "familia", "rotulo": "Família de produto", "shap_medio_abs": 0.16883, "participacao_pct": 6.43}, {"feature": "promocao_media_7d", "rotulo": "Média itens em promoção (7d)", "shap_medio_abs": 0.14581, "participacao_pct": 5.56}, {"feature": "vendas_lag_14", "rotulo": "Vendas t-14d", "shap_medio_abs": 0.07779, "participacao_pct": 2.96}], "mercearia_seco": [{"feature": "vendas_media_mesmo_dow_4s", "rotulo": "Média mesmo dia da semana (4 sem.)", "shap_medio_abs": 1.16045, "participacao_pct": 43.69}, {"feature": "vendas_media_7d_d14", "rotulo": "Média móvel 7d (lag 14d)", "shap_medio_abs": 0.39959, "participacao_pct": 15.04}, {"feature": "vendas_lag_14", "rotulo": "Vendas t-14d", "shap_medio_abs": 0.18163, "participacao_pct": 6.84}, {"feature": "familia", "rotulo": "Família de produto", "shap_medio_abs": 0.15924, "participacao_pct": 5.99}, {"feature": "vendas_media_14d_d14", "rotulo": "Média móvel 14d (lag 14d)", "shap_medio_abs": 0.1334, "participacao_pct": 5.02}, {"feature": "itens_promocao", "rotulo": "Itens em promoção no dia", "shap_medio_abs": 0.12498, "participacao_pct": 4.7}]}}, "drift": {"periodo_referencia": "2017-03-01 a 2017-05-31", "periodo_atual": "2017-06-21 a 2017-08-15", "observacoes_referencia": 162294, "observacoes_atual": 99792, "variaveis": [{"variavel": "vendas", "rotulo": "Demanda diária (vendas)", "media_referencia": 489.921, "media_atual": 473.388, "variacao_media_pct": -3.37, "psi": 0.0005, "status_psi": "estavel", "ks_estatistica": 0.0116, "ks_pvalor": 1.058e-07}, {"variavel": "itens_promocao", "rotulo": "Itens em promoção", "media_referencia": 6.932, "media_atual": 7.227, "variacao_media_pct": 4.25, "psi": 0.0152, "status_psi": "estavel", "ks_estatistica": 0.0317, "ks_pvalor": 2.259e-54}, {"variavel": "vendas_media_28d_d14", "rotulo": "Média móvel 28d (lag 14d)", "media_referencia": 487.253, "media_atual": 484.166, "variacao_media_pct": -0.63, "psi": 0.0052, "status_psi": "estavel", "ks_estatistica": 0.0118, "ks_pvalor": 7.198e-08}, {"variavel": "transacoes_media_14d_d14", "rotulo": "Fluxo médio de clientes", "media_referencia": 1655.032, "media_atual": 1652.717, "variacao_media_pct": -0.14, "psi": 0.0353, "status_psi": "estavel", "ks_estatistica": 0.035, "ks_pvalor": 2.88e-66}, {"variavel": "petroleo_lag_14", "rotulo": "Petróleo WTI (lag 14d)", "media_referencia": 50.206, "media_atual": 45.732, "variacao_media_pct": -8.91, "psi": 8.0084, "status_psi": "critico", "ks_estatistica": 0.7732, "ks_pvalor": 0.0}]}, "series_exemplo": [{"id": "loja_44_produce", "loja_id": 44, "familia": "PRODUCE", "perfil": "perecivel_curto", "quantil_otimo": 0.552, "pontos": [{"data": "2017-08-02", "real": 14145.91, "baseline": 12910.84, "p50": 13494.98, "p70": 14827.63, "p80": 15097.69, "p90": 15570.84, "p95": 16356.8, "pedido_nv": 13839.63, "promocao": 242}, {"data": "2017-08-03", "real": 7084.9, "baseline": 6831.56, "p50": 7826.13, "p70": 8121.42, "p80": 8469.62, "p90": 8958.87, "p95": 9044.79, "pedido_nv": 7902.5, "promocao": 15}, {"data": "2017-08-04", "real": 8396.1, "baseline": 8737.39, "p50": 9147.84, "p70": 9630.69, "p80": 10017.22, "p90": 10169.03, "p95": 10406.83, "pedido_nv": 9272.71, "promocao": 15}, {"data": "2017-08-05", "real": 10463.0, "baseline": 12114.48, "p50": 12521.88, "p70": 13290.46, "p80": 14218.43, "p90": 14781.84, "p95": 15178.4, "pedido_nv": 12720.65, "promocao": 10}, {"data": "2017-08-06", "real": 12913.62, "baseline": 13879.18, "p50": 14102.1, "p70": 14830.6, "p80": 15865.43, "p90": 16071.44, "p95": 16393.66, "pedido_nv": 14290.51, "promocao": 8}, {"data": "2017-08-07", "real": 8041.42, "baseline": 9122.67, "p50": 8663.24, "p70": 8935.83, "p80": 9389.23, "p90": 9839.36, "p95": 10235.1, "pedido_nv": 8733.73, "promocao": 9}, {"data": "2017-08-08", "real": 6944.09, "baseline": 7080.01, "p50": 6961.19, "p70": 7140.52, "p80": 7559.69, "p90": 7972.21, "p95": 7972.21, "pedido_nv": 7007.57, "promocao": 9}, {"data": "2017-08-09", "real": 11384.69, "baseline": 12618.8, "p50": 12529.35, "p70": 13571.35, "p80": 13703.9, "p90": 14422.4, "p95": 15247.2, "pedido_nv": 12798.83, "promocao": 237}, {"data": "2017-08-10", "real": 6172.15, "baseline": 6750.06, "p50": 6777.12, "p70": 6998.75, "p80": 7343.01, "p90": 7766.89, "p95": 7766.89, "pedido_nv": 6834.44, "promocao": 10}, {"data": "2017-08-11", "real": 9311.46, "baseline": 8473.29, "p50": 8936.18, "p70": 10340.06, "p80": 11323.89, "p90": 11702.98, "p95": 12177.46, "pedido_nv": 9299.25, "promocao": 10}, {"data": "2017-08-12", "real": 9153.44, "baseline": 11650.38, "p50": 12108.24, "p70": 13062.48, "p80": 13919.99, "p90": 14413.08, "p95": 14699.48, "pedido_nv": 12355.03, "promocao": 10}, {"data": "2017-08-13", "real": 11201.8, "baseline": 13252.74, "p50": 12857.25, "p70": 14110.64, "p80": 15310.94, "p90": 15310.94, "p95": 15669.86, "pedido_nv": 13181.4, "promocao": 9}, {"data": "2017-08-14", "real": 8735.74, "baseline": 8918.02, "p50": 8514.37, "p70": 8846.81, "p80": 9346.49, "p90": 9656.88, "p95": 9723.2, "pedido_nv": 8600.35, "promocao": 10}, {"data": "2017-08-15", "real": 7239.62, "baseline": 7323.47, "p50": 7169.02, "p70": 7442.07, "p80": 7705.81, "p90": 8167.68, "p95": 8423.5, "pedido_nv": 7239.64, "promocao": 10}]}, {"id": "loja_44_bread_bakery", "loja_id": 44, "familia": "BREAD/BAKERY", "perfil": "perecivel_curto", "quantil_otimo": 0.552, "pontos": [{"data": "2017-08-02", "real": 1801.5, "baseline": 1625.98, "p50": 1683.87, "p70": 1767.79, "p80": 1768.42, "p90": 2008.92, "p95": 2031.72, "pedido_nv": 1705.57, "promocao": 0}, {"data": "2017-08-03", "real": 1349.88, "baseline": 1323.95, "p50": 1426.81, "p70": 1518.37, "p80": 1598.68, "p90": 1695.44, "p95": 1936.64, "pedido_nv": 1450.49, "promocao": 11}, {"data": "2017-08-04", "real": 1662.03, "baseline": 1711.06, "p50": 1739.52, "p70": 1851.36, "p80": 1884.77, "p90": 1916.87, "p95": 1989.92, "pedido_nv": 1768.44, "promocao": 12}, {"data": "2017-08-05", "real": 1941.87, "baseline": 2132.84, "p50": 2052.1, "p70": 2148.23, "p80": 2283.65, "p90": 2563.13, "p95": 2563.13, "pedido_nv": 2076.96, "promocao": 11}, {"data": "2017-08-06", "real": 2207.51, "baseline": 2444.01, "p50": 2424.74, "p70": 2568.91, "p80": 2666.86, "p90": 2806.91, "p95": 3143.68, "pedido_nv": 2462.03, "promocao": 11}, {"data": "2017-08-07", "real": 1525.15, "baseline": 1639.33, "p50": 1538.89, "p70": 1599.49, "p80": 1714.18, "p90": 1768.73, "p95": 1861.75, "pedido_nv": 1554.56, "promocao": 9}, {"data": "2017-08-08", "real": 1391.78, "baseline": 1396.06, "p50": 1383.95, "p70": 1454.3, "p80": 1458.59, "p90": 1535.71, "p95": 1739.53, "pedido_nv": 1402.14, "promocao": 10}, {"data": "2017-08-09", "real": 1325.76, "baseline": 1629.02, "p50": 1576.88, "p70": 1651.77, "p80": 1701.5, "p90": 1799.15, "p95": 1850.49, "pedido_nv": 1596.25, "promocao": 11}, {"data": "2017-08-10", "real": 1216.59, "baseline": 1278.34, "p50": 1275.65, "p70": 1290.3, "p80": 1323.89, "p90": 1519.1, "p95": 1625.67, "pedido_nv": 1279.44, "promocao": 11}, {"data": "2017-08-11", "real": 1772.03, "baseline": 1631.57, "p50": 1713.66, "p70": 1899.72, "p80": 2268.75, "p90": 2334.27, "p95": 2366.56, "pedido_nv": 1761.77, "promocao": 12}, {"data": "2017-08-12", "real": 1625.73, "baseline": 2028.04, "p50": 1823.54, "p70": 1998.34, "p80": 2096.33, "p90": 2214.09, "p95": 2388.76, "pedido_nv": 1868.75, "promocao": 11}, {"data": "2017-08-13", "real": 1843.08, "baseline": 2277.62, "p50": 2013.73, "p70": 2287.83, "p80": 2450.17, "p90": 2624.18, "p95": 2775.5, "pedido_nv": 2084.62, "promocao": 11}, {"data": "2017-08-14", "real": 1481.5, "baseline": 1561.75, "p50": 1548.86, "p70": 1603.74, "p80": 1728.7, "p90": 1738.56, "p95": 1918.1, "pedido_nv": 1563.05, "promocao": 11}, {"data": "2017-08-15", "real": 1241.63, "baseline": 1441.02, "p50": 1447.58, "p70": 1542.73, "p80": 1576.21, "p90": 1667.66, "p95": 1823.92, "pedido_nv": 1472.19, "promocao": 11}]}, {"id": "loja_44_beverages", "loja_id": 44, "familia": "BEVERAGES", "perfil": "semiperecivel", "quantil_otimo": 0.714, "pontos": [{"data": "2017-08-02", "real": 9461.0, "baseline": 8916.75, "p50": 10118.46, "p70": 10786.26, "p80": 11543.88, "p90": 12019.77, "p95": 12019.77, "pedido_nv": 10894.49, "promocao": 31}, {"data": "2017-08-03", "real": 7396.0, "baseline": 7881.25, "p50": 8265.96, "p70": 8950.23, "p80": 9336.73, "p90": 9840.34, "p95": 9840.34, "pedido_nv": 9005.44, "promocao": 8}, {"data": "2017-08-04", "real": 8620.0, "baseline": 9234.0, "p50": 9090.17, "p70": 9938.98, "p80": 10614.08, "p90": 10977.44, "p95": 10977.44, "pedido_nv": 10035.43, "promocao": 11}, {"data": "2017-08-05", "real": 12455.0, "baseline": 16563.75, "p50": 13561.48, "p70": 14574.73, "p80": 15479.48, "p90": 16852.19, "p95": 17560.26, "pedido_nv": 14703.98, "promocao": 11}, {"data": "2017-08-06", "real": 12913.0, "baseline": 16025.25, "p50": 14751.23, "p70": 15836.48, "p80": 16708.46, "p90": 18122.63, "p95": 18535.39, "pedido_nv": 15961.05, "promocao": 11}, {"data": "2017-08-07", "real": 8254.0, "baseline": 9669.25, "p50": 8985.52, "p70": 9405.5, "p80": 9902.64, "p90": 10414.64, "p95": 11152.85, "pedido_nv": 9476.52, "promocao": 11}, {"data": "2017-08-08", "real": 6967.0, "baseline": 7695.75, "p50": 7558.46, "p70": 8009.31, "p80": 8463.22, "p90": 8805.77, "p95": 9297.18, "pedido_nv": 8074.15, "promocao": 10}, {"data": "2017-08-09", "real": 7679.0, "baseline": 8756.0, "p50": 8373.01, "p70": 8769.95, "p80": 9485.79, "p90": 9751.12, "p95": 9906.48, "pedido_nv": 8872.21, "promocao": 12}, {"data": "2017-08-10", "real": 7595.0, "baseline": 8099.25, "p50": 7226.94, "p70": 7785.97, "p80": 8351.62, "p90": 8689.51, "p95": 9001.21, "pedido_nv": 7866.78, "promocao": 11}, {"data": "2017-08-11", "real": 9517.0, "baseline": 9470.75, "p50": 9734.02, "p70": 11039.88, "p80": 12286.09, "p90": 12702.01, "p95": 13653.99, "pedido_nv": 11217.91, "promocao": 15}, {"data": "2017-08-12", "real": 9624.0, "baseline": 16290.75, "p50": 12413.97, "p70": 13462.91, "p80": 14806.49, "p90": 15468.12, "p95": 16414.78, "pedido_nv": 13654.85, "promocao": 13}, {"data": "2017-08-13", "real": 10491.0, "baseline": 16180.75, "p50": 13717.24, "p70": 15123.46, "p80": 16604.8, "p90": 16914.83, "p95": 17781.05, "pedido_nv": 15335.08, "promocao": 13}, {"data": "2017-08-14", "real": 7322.0, "baseline": 9933.75, "p50": 8969.88, "p70": 9524.96, "p80": 10396.36, "p90": 11022.94, "p95": 11022.94, "pedido_nv": 9649.44, "promocao": 12}, {"data": "2017-08-15", "real": 7351.0, "baseline": 8504.5, "p50": 8861.37, "p70": 9379.94, "p80": 9830.89, "p90": 10333.5, "p95": 10510.14, "pedido_nv": 9444.36, "promocao": 12}]}, {"id": "loja_44_dairy", "loja_id": 44, "familia": "DAIRY", "perfil": "semiperecivel", "quantil_otimo": 0.714, "pontos": [{"data": "2017-08-02", "real": 2663.0, "baseline": 2419.5, "p50": 2643.35, "p70": 2668.25, "p80": 2820.59, "p90": 3076.18, "p95": 3154.92, "pedido_nv": 2690.01, "promocao": 6}, {"data": "2017-08-03", "real": 1966.0, "baseline": 1906.75, "p50": 2149.96, "p70": 2262.76, "p80": 2319.21, "p90": 2661.04, "p95": 2661.04, "pedido_nv": 2270.83, "promocao": 17}, {"data": "2017-08-04", "real": 2331.0, "baseline": 2550.5, "p50": 2660.5, "p70": 2749.93, "p80": 2819.6, "p90": 3012.61, "p95": 3078.49, "pedido_nv": 2759.89, "promocao": 26}, {"data": "2017-08-05", "real": 3229.0, "baseline": 3522.25, "p50": 3522.31, "p70": 3576.91, "p80": 3768.82, "p90": 3966.48, "p95": 4068.32, "pedido_nv": 3604.33, "promocao": 27}, {"data": "2017-08-06", "real": 3483.0, "baseline": 4077.5, "p50": 4035.37, "p70": 4170.21, "p80": 4355.15, "p90": 4531.54, "p95": 4671.3, "pedido_nv": 4196.63, "promocao": 26}, {"data": "2017-08-07", "real": 2103.0, "baseline": 2428.75, "p50": 2352.03, "p70": 2447.12, "p80": 2554.52, "p90": 2718.91, "p95": 2718.91, "pedido_nv": 2462.46, "promocao": 26}, {"data": "2017-08-08", "real": 1756.0, "baseline": 2042.5, "p50": 2043.67, "p70": 2149.46, "p80": 2149.46, "p90": 2420.83, "p95": 2420.83, "pedido_nv": 2149.46, "promocao": 26}, {"data": "2017-08-09", "real": 2155.0, "baseline": 2383.25, "p50": 2346.25, "p70": 2475.73, "p80": 2506.29, "p90": 2582.58, "p95": 2668.85, "pedido_nv": 2480.09, "promocao": 25}, {"data": "2017-08-10", "real": 1864.0, "baseline": 1866.5, "p50": 1884.54, "p70": 1936.71, "p80": 2031.96, "p90": 2216.33, "p95": 2216.33, "pedido_nv": 1950.32, "promocao": 26}, {"data": "2017-08-11", "real": 2644.0, "baseline": 2490.25, "p50": 2812.66, "p70": 3172.97, "p80": 3297.08, "p90": 3398.41, "p95": 3502.18, "pedido_nv": 3190.7, "promocao": 26}, {"data": "2017-08-12", "real": 2531.0, "baseline": 3386.25, "p50": 3015.95, "p70": 3224.79, "p80": 3457.35, "p90": 3523.58, "p95": 3873.6, "pedido_nv": 3258.01, "promocao": 26}, {"data": "2017-08-13", "real": 2943.0, "baseline": 3802.25, "p50": 3336.4, "p70": 3707.68, "p80": 3934.25, "p90": 4312.59, "p95": 4481.65, "pedido_nv": 3740.05, "promocao": 25}, {"data": "2017-08-14", "real": 2211.0, "baseline": 2346.0, "p50": 2409.9, "p70": 2491.41, "p80": 2585.43, "p90": 2735.24, "p95": 2771.77, "pedido_nv": 2504.84, "promocao": 27}, {"data": "2017-08-15", "real": 1918.0, "baseline": 2140.75, "p50": 2127.46, "p70": 2223.78, "p80": 2385.2, "p90": 2514.15, "p95": 2572.55, "pedido_nv": 2246.84, "promocao": 25}]}, {"id": "loja_45_grocery_i", "loja_id": 45, "familia": "GROCERY I", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "pontos": [{"data": "2017-08-02", "real": 12494.0, "baseline": 9903.25, "p50": 11525.13, "p70": 12500.11, "p80": 12500.11, "p90": 12760.91, "p95": 12760.91, "pedido_nv": 12660.6, "promocao": 69}, {"data": "2017-08-03", "real": 9583.0, "baseline": 8119.25, "p50": 9845.55, "p70": 10390.54, "p80": 10626.39, "p90": 10658.04, "p95": 11066.97, "pedido_nv": 10645.87, "promocao": 41}, {"data": "2017-08-04", "real": 11562.0, "baseline": 10903.25, "p50": 10827.73, "p70": 11117.78, "p80": 11845.37, "p90": 12719.12, "p95": 12719.12, "pedido_nv": 12383.06, "promocao": 41}, {"data": "2017-08-05", "real": 14189.0, "baseline": 14408.75, "p50": 14421.6, "p70": 15460.18, "p80": 15733.7, "p90": 16902.46, "p95": 16949.26, "pedido_nv": 16452.94, "promocao": 46}, {"data": "2017-08-06", "real": 15190.0, "baseline": 16868.0, "p50": 15815.58, "p70": 16701.61, "p80": 16701.61, "p90": 18373.92, "p95": 19101.3, "pedido_nv": 17730.72, "promocao": 45}, {"data": "2017-08-07", "real": 10574.0, "baseline": 11659.75, "p50": 10278.72, "p70": 10605.45, "p80": 11037.44, "p90": 11730.35, "p95": 11911.69, "pedido_nv": 11463.84, "promocao": 47}, {"data": "2017-08-08", "real": 8693.0, "baseline": 9712.25, "p50": 9181.49, "p70": 9600.96, "p80": 9825.28, "p90": 9918.51, "p95": 9918.51, "pedido_nv": 9882.65, "promocao": 46}, {"data": "2017-08-09", "real": 9345.0, "baseline": 9956.75, "p50": 9468.73, "p70": 9954.77, "p80": 10343.55, "p90": 10343.55, "p95": 10343.55, "pedido_nv": 10343.55, "promocao": 51}, {"data": "2017-08-10", "real": 8044.0, "baseline": 8235.0, "p50": 7740.52, "p70": 8061.07, "p80": 8615.52, "p90": 8615.52, "p95": 8802.28, "pedido_nv": 8615.52, "promocao": 34}, {"data": "2017-08-11", "real": 11088.0, "baseline": 10858.25, "p50": 10848.75, "p70": 12286.7, "p80": 13198.38, "p90": 13923.17, "p95": 14486.84, "pedido_nv": 13644.41, "promocao": 40}, {"data": "2017-08-12", "real": 9917.0, "baseline": 13137.5, "p50": 12356.09, "p70": 13831.56, "p80": 14336.47, "p90": 14741.0, "p95": 15074.86, "pedido_nv": 14585.41, "promocao": 39}, {"data": "2017-08-13", "real": 12723.0, "baseline": 15784.75, "p50": 13457.72, "p70": 15313.05, "p80": 16028.27, "p90": 16393.02, "p95": 16562.69, "pedido_nv": 16252.73, "promocao": 38}, {"data": "2017-08-14", "real": 9665.0, "baseline": 11131.25, "p50": 10148.45, "p70": 10710.42, "p80": 11256.38, "p90": 12227.15, "p95": 12227.15, "pedido_nv": 11853.78, "promocao": 39}, {"data": "2017-08-15", "real": 9287.0, "baseline": 9855.75, "p50": 8965.46, "p70": 9424.28, "p80": 9929.61, "p90": 10799.1, "p95": 10799.1, "pedido_nv": 10464.68, "promocao": 35}]}, {"id": "loja_45_cleaning", "loja_id": 45, "familia": "CLEANING", "perfil": "mercearia_seco", "quantil_otimo": 0.862, "pontos": [{"data": "2017-08-02", "real": 3520.0, "baseline": 2404.75, "p50": 3259.48, "p70": 3337.21, "p80": 3337.21, "p90": 3573.41, "p95": 3573.41, "pedido_nv": 3482.57, "promocao": 22}, {"data": "2017-08-03", "real": 2274.0, "baseline": 2125.75, "p50": 2757.94, "p70": 2901.35, "p80": 2901.35, "p90": 3112.22, "p95": 3150.54, "pedido_nv": 3031.12, "promocao": 15}, {"data": "2017-08-04", "real": 2751.0, "baseline": 2639.0, "p50": 3065.89, "p70": 3080.02, "p80": 3109.69, "p90": 3186.57, "p95": 3283.48, "pedido_nv": 3157.0, "promocao": 15}, {"data": "2017-08-05", "real": 3183.0, "baseline": 3632.5, "p50": 3740.19, "p70": 3863.47, "p80": 3909.47, "p90": 4192.58, "p95": 4192.58, "pedido_nv": 4083.69, "promocao": 16}, {"data": "2017-08-06", "real": 3499.0, "baseline": 4282.25, "p50": 4423.08, "p70": 4569.96, "p80": 4818.15, "p90": 4966.56, "p95": 4966.56, "pedido_nv": 4909.48, "promocao": 15}, {"data": "2017-08-07", "real": 2271.0, "baseline": 2773.0, "p50": 2696.12, "p70": 2915.2, "p80": 2972.77, "p90": 3156.85, "p95": 3174.3, "pedido_nv": 3086.05, "promocao": 14}, {"data": "2017-08-08", "real": 2003.0, "baseline": 2375.0, "p50": 2292.89, "p70": 2407.49, "p80": 2475.03, "p90": 2535.84, "p95": 2564.01, "pedido_nv": 2512.45, "promocao": 14}, {"data": "2017-08-09", "real": 2053.0, "baseline": 2336.0, "p50": 2212.36, "p70": 2330.45, "p80": 2421.92, "p90": 2491.37, "p95": 2566.12, "pedido_nv": 2464.66, "promocao": 12}, {"data": "2017-08-10", "real": 1683.0, "baseline": 2166.75, "p50": 2016.06, "p70": 2124.04, "p80": 2182.83, "p90": 2270.53, "p95": 2394.03, "pedido_nv": 2236.8, "promocao": 16}, {"data": "2017-08-11", "real": 2473.0, "baseline": 2582.75, "p50": 2941.71, "p70": 3347.87, "p80": 3348.51, "p90": 3348.51, "p95": 3561.45, "pedido_nv": 3348.51, "promocao": 21}, {"data": "2017-08-12", "real": 2371.0, "baseline": 3322.75, "p50": 2901.15, "p70": 3126.89, "p80": 3354.62, "p90": 3479.51, "p95": 3585.32, "pedido_nv": 3431.47, "promocao": 17}, {"data": "2017-08-13", "real": 2894.0, "baseline": 3960.25, "p50": 3376.63, "p70": 3682.93, "p80": 3998.11, "p90": 4391.69, "p95": 4460.78, "pedido_nv": 4240.31, "promocao": 17}, {"data": "2017-08-14", "real": 2173.0, "baseline": 2655.75, "p50": 2398.68, "p70": 2557.62, "p80": 2740.36, "p90": 2740.36, "p95": 2891.98, "pedido_nv": 2740.36, "promocao": 13}, {"data": "2017-08-15", "real": 2071.0, "baseline": 2417.0, "p50": 2239.23, "p70": 2384.4, "p80": 2478.66, "p90": 2593.48, "p95": 2807.28, "pedido_nv": 2549.32, "promocao": 16}]}], "simulador_grade": {"mercearia_seco": {"demanda_real": 14895004.9, "baseline_rup_exc": [1007483.4, 1571346.9], "ponto_rup_exc": [853097.1, 1092097.6], "curva_quantil_rup_exc": {"0.50": [894492.1, 931576.7], "0.51": [869710.6, 959948.9], "0.52": [845840.1, 989232.0], "0.53": [822689.7, 1019235.2], "0.54": [800178.1, 1049877.2], "0.55": [778482.8, 1081335.5], "0.56": [757480.7, 1113487.1], "0.57": [737009.3, 1146169.3], "0.58": [717190.9, 1179504.5], "0.59": [698008.3, 1213475.5], "0.60": [679389.1, 1248010.0], "0.61": [661412.5, 1283187.0], "0.62": [643958.8, 1318886.9], "0.63": [627042.0, 1355123.7], "0.64": [610625.8, 1391861.1], "0.65": [594730.6, 1429119.6], "0.66": [579313.1, 1466855.6], "0.67": [564375.4, 1505071.6], "0.68": [550026.7, 1543876.5], "0.69": [536234.6, 1583238.1], "0.70": [522996.2, 1623153.3], "0.71": [504780.9, 1674735.7], "0.72": [487627.2, 1727379.8], "0.73": [471367.9, 1780918.2], "0.74": [455936.9, 1835284.9], "0.75": [441343.2, 1890489.0], "0.76": [427883.1, 1946826.7], "0.77": [415266.1, 2004007.4], "0.78": [403352.8, 2061891.9], "0.79": [392007.9, 2120344.7], "0.80": [381287.3, 2179421.9], "0.81": [361452.6, 2261500.7], "0.82": [342833.1, 2344794.7], "0.83": [325615.4, 2429490.6], "0.84": [309939.5, 2515728.2], "0.85": [295445.6, 2603147.9], "0.86": [281888.5, 2691504.3], "0.87": [269295.3, 2780824.6], "0.88": [257832.6, 2871275.5], "0.89": [247319.2, 2962675.6], "0.90": [237437.3, 3054707.2], "0.91": [213998.7, 3263180.9], "0.92": [194125.0, 3475219.6], "0.93": [177951.2, 3690958.0], "0.94": [164766.6, 3909685.7], "0.95": [153664.9, 4130496.3]}}, "perecivel_curto": {"demanda_real": 8521680.0, "baseline_rup_exc": [341740.8, 597053.2], "ponto_rup_exc": [349814.3, 488458.1], "curva_quantil_rup_exc": {"0.50": [349044.3, 454775.4], "0.51": [336910.9, 468941.7], "0.52": [325170.8, 483501.4], "0.53": [313815.1, 498445.4], "0.54": [302858.4, 513788.4], "0.55": [292289.6, 529519.3], "0.56": [282112.4, 545641.8], "0.57": [272267.7, 562096.8], "0.58": [262774.9, 578903.8], "0.59": [253652.3, 596080.9], "0.60": [244935.0, 613663.3], "0.61": [236530.3, 631558.3], "0.62": [228438.1, 649765.9], "0.63": [220674.3, 668301.8], "0.64": [213263.4, 687190.6], "0.65": [206144.4, 706371.3], "0.66": [199279.0, 725805.6], "0.67": [192693.7, 745520.0], "0.68": [186403.5, 765529.5], "0.69": [180308.2, 785734.1], "0.70": [174446.2, 806171.7], "0.71": [164885.5, 833274.6], "0.72": [156108.5, 861161.2], "0.73": [147945.9, 889662.2], "0.74": [140481.5, 918861.3], "0.75": [133583.4, 948626.9], "0.76": [127053.5, 978760.4], "0.77": [120972.6, 1009343.2], "0.78": [115348.9, 1040383.1], "0.79": [110089.8, 1071787.5], "0.80": [105225.3, 1103586.6], "0.81": [97406.4, 1141109.8], "0.82": [90368.9, 1179414.3], "0.83": [84065.6, 1218453.2], "0.84": [78356.4, 1258086.0], "0.85": [73042.1, 1298113.8], "0.86": [68183.1, 1338596.9], "0.87": [63935.0, 1379690.8], "0.88": [60164.5, 1421262.4], "0.89": [56818.0, 1463258.0], "0.90": [53824.0, 1505606.1], "0.91": [45662.8, 1593771.6], "0.92": [39038.9, 1683474.4], "0.93": [33760.7, 1774522.9], "0.94": [29625.3, 1866714.2], "0.95": [26588.1, 1960003.7]}}, "semiperecivel": {"demanda_real": 11573350.0, "baseline_rup_exc": [720789.5, 1128891.6], "ponto_rup_exc": [693733.6, 923760.9], "curva_quantil_rup_exc": {"0.50": [745813.5, 813115.4], "0.51": [727966.6, 837600.0], "0.52": [710541.9, 862506.9], "0.53": [693577.7, 887874.2], "0.54": [677146.2, 913774.2], "0.55": [661179.0, 940138.5], "0.56": [645745.2, 967036.2], "0.57": [630770.1, 994392.6], "0.58": [616382.0, 1022336.0], "0.59": [602451.3, 1050736.9], "0.60": [589049.3, 1079666.4], "0.61": [576006.8, 1108955.4], "0.62": [563262.1, 1138542.2], "0.63": [550893.3, 1168505.0], "0.64": [538867.5, 1198810.7], "0.65": [527171.2, 1229445.9], "0.66": [515858.1, 1260464.3], "0.67": [505005.7, 1291943.4], "0.68": [494447.7, 1323716.9], "0.69": [484137.0, 1355737.8], "0.70": [474049.2, 1387981.5], "0.71": [459244.2, 1433750.8], "0.72": [445305.5, 1480386.4], "0.73": [432116.8, 1527772.2], "0.74": [419522.0, 1575751.7], "0.75": [407697.8, 1624501.9], "0.76": [396462.7, 1673841.1], "0.77": [385953.0, 1723905.8], "0.78": [376094.4, 1774621.5], "0.79": [366851.7, 1825953.1], "0.80": [358115.4, 1877791.2], "0.81": [342924.3, 1946525.0], "0.82": [329039.9, 2016565.4], "0.83": [316148.7, 2087599.1], "0.84": [304301.3, 2159676.6], "0.85": [293373.5, 2232673.7], "0.86": [283117.7, 2306342.7], "0.87": [273518.5, 2380668.5], "0.88": [264438.8, 2455513.7], "0.89": [255865.8, 2530865.6], "0.90": [247619.5, 2606544.1], "0.91": [228703.1, 2761038.8], "0.92": [212171.2, 2917917.9], "0.93": [198049.1, 3077206.9], "0.94": [185700.9, 3238269.8], "0.95": [175098.4, 3401078.4]}}}}</script>
+<script>
+(function () {
+  "use strict";
+
+  const DADOS = JSON.parse(document.getElementById("dados-painel").textContent);
+
+  const fmtInt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+  const fmtDec1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const fmtDec2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtDec3 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const fmtMoeda = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+  const NOMES_PERFIS = {
+    perecivel_curto: "Perecível curto",
+    semiperecivel: "Semiperecível",
+    mercearia_seco: "Mercearia / seco",
+  };
+
+  const NOMES_MODELOS = {
+    baseline_sazonal: "Baseline sazonal (4 sem.)",
+    lgbm_ponto: "LightGBM ponto (log1p)",
+    lgbm_quantilico_p50: "LightGBM quantílico (P50)",
+    lgbm_q80_fixo: "LightGBM P80 fixo",
+    lgbm_quantilico_newsvendor: "LightGBM Quantílico + Newsvendor",
+  };
+
+  function fmtPct(fracao, casas = 1) {
+    return (fracao * 100).toLocaleString("pt-BR", {
+      minimumFractionDigits: casas,
+      maximumFractionDigits: casas,
+    }) + "%";
+  }
+
+  function fmtSinalPct(pct, casas = 1) {
+    const sinal = pct > 0 ? "+" : "";
+    return sinal + pct.toLocaleString("pt-BR", {
+      minimumFractionDigits: casas,
+      maximumFractionDigits: casas,
+    }) + "%";
+  }
+
+  // 1. Cabecalho e KPIs principais
+  const qIng = DADOS.qualidade_ingestao;
+  const cfgBt = DADOS.configuracao_backtest;
+  document.getElementById("meta-fonte").innerHTML = [
+    `<span>Base ativa: <strong>${fmtInt.format(qIng.total_linhas_ativas)}</strong> linhas</span>`,
+    `<span>Período: <strong>${qIng.data_minima}</strong> a <strong>${qIng.data_maxima}</strong></span>`,
+    `<span>Backtest: <strong>${cfgBt.janelas.length}</strong> janelas (${fmtInt.format(cfgBt.observacoes_backtest)} obs.)</span>`,
+  ].join("");
+
+  const finMapa = {};
+  for (const r of DADOS.financeiro_politicas) {
+    finMapa[`${r.politica}__${r.perfil}`] = r;
+  }
+  const metMapa = {};
+  for (const m of DADOS.metricas_modelos) {
+    metMapa[`${m.modelo}__${m.janela}`] = m;
+  }
+
+  const cBase = finMapa["baseline_sazonal__consolidado"];
+  const cPonto = finMapa["lgbm_ponto__consolidado"];
+  const cNv = finMapa["lgbm_quantilico_newsvendor__consolidado"];
+  const econBase = cBase.custo_total - cNv.custo_total;
+  const econBasePct = (econBase / cBase.custo_total) * 100;
+  const econPonto = cPonto.custo_total - cNv.custo_total;
+  const econPontoPct = (econPonto / cPonto.custo_total) * 100;
+  const mBase = metMapa["baseline_sazonal__consolidado"];
+  const mPonto = metMapa["lgbm_ponto__consolidado"];
+  const mQ50 = metMapa["lgbm_quantilico_p50__consolidado"];
+
+  document.getElementById("faixa-kpi").innerHTML = `
+    <div class="kpi-bloco kpi-destaque">
+      <div class="kpi-rotulo">Economia líquida Newsvendor vs. baseline (3 janelas)</div>
+      <div class="kpi-valor">$ ${fmtMoeda.format(econBase)} (${fmtDec1.format(econBasePct)}%)</div>
+      <div class="kpi-detalhe">Custo $ ${fmtMoeda.format(cNv.custo_total)} vs. $ ${fmtMoeda.format(cBase.custo_total)} no baseline · ${fmtDec1.format(econPontoPct)}% abaixo do LightGBM ponto</div>
+    </div>
+    <div class="kpi-bloco">
+      <div class="kpi-rotulo">Acurácia de previsão (WAPE consolidado)</div>
+      <div class="kpi-valor">${fmtPct(mPonto.wape, 1)}</div>
+      <div class="kpi-detalhe">Baseline sazonal: ${fmtPct(mBase.wape, 1)} · ganho de ${fmtDec1.format((mBase.wape - mPonto.wape) * 100)} p.p.</div>
+    </div>
+    <div class="kpi-bloco">
+      <div class="kpi-rotulo">Erro logarítmico (RMSLE oficial Favorita)</div>
+      <div class="kpi-valor">${fmtDec3.format(mPonto.rmsle)}</div>
+      <div class="kpi-detalhe">Baseline sazonal: ${fmtDec3.format(mBase.rmsle)} · quantílico P50: ${fmtDec3.format(mQ50.rmsle)}</div>
+    </div>
+    <div class="kpi-bloco">
+      <div class="kpi-rotulo">Taxa de atendimento da demanda (Newsvendor)</div>
+      <div class="kpi-valor">${fmtPct(cNv.taxa_atendimento, 1)}</div>
+      <div class="kpi-detalhe">Baseline: ${fmtPct(cBase.taxa_atendimento, 1)} · LightGBM ponto: ${fmtPct(cPonto.taxa_atendimento, 1)}</div>
+    </div>
+  `;
+
+  document.getElementById("status-conferencia").textContent =
+    DADOS.conferencia_financeira_duckdb_ok ? "conferido (divergência < $ 0,05)" : "divergência";
+  document.getElementById("rodape-obs-backtest").textContent =
+    `Treino completo: ${fmtDec1.format(cfgBt.tempo_treino_segundos)} s · ${fmtInt.format(cfgBt.observacoes_backtest)} previsões`;
+
+  // 2. Simulador Newsvendor interativo sobre a grade real do backtest
+  const estadoSim = {};
+  function restaurarEstadoSim() {
+    for (const [k, p] of Object.entries(DADOS.perfis_economicos)) {
+      estadoSim[k] = { cu: p.custo_ruptura, co: p.custo_excesso };
+    }
+  }
+  restaurarEstadoSim();
+
+  function buscarCurvaQuantil(curva, q) {
+    const qLim = Math.min(0.95, Math.max(0.50, q));
+    const idxBaixo = Math.floor(qLim * 100) / 100;
+    const idxAlto = Math.min(0.95, Math.ceil(qLim * 100) / 100);
+    const p0 = curva[idxBaixo.toFixed(2)] || curva["0.50"];
+    const p1 = curva[idxAlto.toFixed(2)] || p0;
+    if (idxAlto === idxBaixo) return p0;
+    const peso = (qLim - idxBaixo) / (idxAlto - idxBaixo);
+    return [
+      p0[0] + (p1[0] - p0[0]) * peso,
+      p0[1] + (p1[1] - p0[1]) * peso,
+    ];
+  }
+
+  function estaNoPadraoSim() {
+    for (const [k, p] of Object.entries(DADOS.perfis_economicos)) {
+      if (Math.abs(estadoSim[k].cu - p.custo_ruptura) > 1e-6) return false;
+      if (Math.abs(estadoSim[k].co - p.custo_excesso) > 1e-6) return false;
+    }
+    return true;
+  }
+
+  function montarControlesSimulador() {
+    const cont = document.getElementById("sim-perfis");
+    cont.innerHTML = "";
+    for (const chave of ["perecivel_curto", "semiperecivel", "mercearia_seco"]) {
+      const st = estadoSim[chave];
+      const qOtimo = st.cu / (st.cu + st.co);
+      const bloco = document.createElement("div");
+      bloco.className = "sim-perfil";
+      bloco.innerHTML = `
+        <div class="sim-perfil-cab">
+          <span class="sim-perfil-nome">${NOMES_PERFIS[chave]}</span>
+          <span class="sim-q-badge" id="badge-q-${chave}">q* = ${(qOtimo * 100).toFixed(1)}%</span>
+        </div>
+        <div class="controle-slider">
+          <label for="cu-${chave}">
+            <span>Custo ruptura (c<sub>u</sub>)</span>
+            <strong id="val-cu-${chave}">$ ${fmtDec2.format(st.cu)}</strong>
+          </label>
+          <input type="range" id="cu-${chave}" min="0.5" max="8.0" step="0.1" value="${st.cu}">
+        </div>
+        <div class="controle-slider">
+          <label for="co-${chave}">
+            <span>Custo excesso (c<sub>o</sub>)</span>
+            <strong id="val-co-${chave}">$ ${fmtDec2.format(st.co)}</strong>
+          </label>
+          <input type="range" id="co-${chave}" min="0.1" max="5.0" step="0.05" value="${st.co}">
+        </div>
+      `;
+      cont.appendChild(bloco);
+
+      const inCu = bloco.querySelector(`#cu-${chave}`);
+      const inCo = bloco.querySelector(`#co-${chave}`);
+      inCu.addEventListener("input", () => {
+        estadoSim[chave].cu = parseFloat(inCu.value);
+        atualizarSimulador();
+      });
+      inCo.addEventListener("input", () => {
+        estadoSim[chave].co = parseFloat(inCo.value);
+        atualizarSimulador();
+      });
+    }
+  }
+
+  function atualizarSimulador() {
+    let demTotal = 0;
+    const acum = {
+      baseline: { rupUn: 0, excUn: 0, rup$: 0, exc$: 0 },
+      ponto: { rupUn: 0, excUn: 0, rup$: 0, exc$: 0 },
+      q80: { rupUn: 0, excUn: 0, rup$: 0, exc$: 0 },
+      newsvendor: { rupUn: 0, excUn: 0, rup$: 0, exc$: 0 },
+    };
+
+    for (const chave of ["perecivel_curto", "semiperecivel", "mercearia_seco"]) {
+      const st = estadoSim[chave];
+      const qOtimo = st.cu / (st.cu + st.co);
+      document.getElementById(`val-cu-${chave}`).textContent = `$ ${fmtDec2.format(st.cu)}`;
+      document.getElementById(`val-co-${chave}`).textContent = `$ ${fmtDec2.format(st.co)}`;
+      document.getElementById(`badge-q-${chave}`).textContent = `q* = ${(qOtimo * 100).toFixed(1)}%`;
+
+      const grade = DADOS.simulador_grade[chave];
+      demTotal += grade.demanda_real;
+
+      const [rB, eB] = grade.baseline_rup_exc;
+      acum.baseline.rupUn += rB; acum.baseline.excUn += eB;
+      acum.baseline.rup$ += rB * st.cu; acum.baseline.exc$ += eB * st.co;
+
+      const [rP, eP] = grade.ponto_rup_exc;
+      acum.ponto.rupUn += rP; acum.ponto.excUn += eP;
+      acum.ponto.rup$ += rP * st.cu; acum.ponto.exc$ += eP * st.co;
+
+      const [r80, e80] = grade.curva_quantil_rup_exc["0.80"];
+      acum.q80.rupUn += r80; acum.q80.excUn += e80;
+      acum.q80.rup$ += r80 * st.cu; acum.q80.exc$ += e80 * st.co;
+
+      if (estaNoPadraoSim()) {
+        const regExato = finMapa[`lgbm_quantilico_newsvendor__${chave}`];
+        acum.newsvendor.rupUn += regExato.unidades_ruptura;
+        acum.newsvendor.excUn += regExato.unidades_excesso;
+        acum.newsvendor.rup$ += regExato.custo_ruptura_total;
+        acum.newsvendor.exc$ += regExato.custo_excesso_total;
+      } else {
+        const [rNv, eNv] = buscarCurvaQuantil(grade.curva_quantil_rup_exc, qOtimo);
+        acum.newsvendor.rupUn += rNv; acum.newsvendor.excUn += eNv;
+        acum.newsvendor.rup$ += rNv * st.cu; acum.newsvendor.exc$ += eNv * st.co;
+      }
+    }
+
+    const totalBase = acum.baseline.rup$ + acum.baseline.exc$;
+    const totalPonto = acum.ponto.rup$ + acum.ponto.exc$;
+    const totalNv = acum.newsvendor.rup$ + acum.newsvendor.exc$;
+    const econBase$ = totalBase - totalNv;
+    const econBaseP = totalBase > 0 ? (econBase$ / totalBase) * 100 : 0;
+    const econPonto$ = totalPonto - totalNv;
+    const econPontoP = totalPonto > 0 ? (econPonto$ / totalPonto) * 100 : 0;
+
+    document.getElementById("sim-resumo").innerHTML = `
+      <div class="sim-metrica">
+        <div class="rot">Custo simulado Newsvendor</div>
+        <div class="val">$ ${fmtMoeda.format(totalNv)}</div>
+        <div class="sub">Ruptura $ ${fmtMoeda.format(acum.newsvendor.rup$)} · Excesso $ ${fmtMoeda.format(acum.newsvendor.exc$)}</div>
+      </div>
+      <div class="sim-metrica">
+        <div class="rot">Economia vs. baseline sazonal</div>
+        <div class="val ${econBase$ >= 0 ? "val-positivo" : "val-ruptura"}">$ ${fmtMoeda.format(econBase$)} (${fmtSinalPct(econBaseP, 1)})</div>
+        <div class="sub">Baseline: $ ${fmtMoeda.format(totalBase)}</div>
+      </div>
+      <div class="sim-metrica">
+        <div class="rot">Economia vs. LightGBM ponto</div>
+        <div class="val ${econPonto$ >= 0 ? "val-positivo" : "val-ruptura"}">$ ${fmtMoeda.format(econPonto$)} (${fmtSinalPct(econPontoP, 1)})</div>
+        <div class="sub">Ponto (P50/média): $ ${fmtMoeda.format(totalPonto)}</div>
+      </div>
+    `;
+
+    const linhasPol = [
+      ["Baseline sazonal (4 sem.)", acum.baseline],
+      ["LightGBM ponto (log1p)", acum.ponto],
+      ["LightGBM P80 fixo", acum.q80],
+      ["LightGBM Quantílico + Newsvendor", acum.newsvendor],
+    ];
+
+    const tbody = document.querySelector("#tabela-politicas tbody");
+    tbody.innerHTML = linhasPol.map(([nome, obj], idx) => {
+      const tot = obj.rup$ + obj.exc$;
+      const atend = demTotal > 0 ? Math.max(0, 1 - obj.rupUn / demTotal) : 1;
+      const diffPct = totalBase > 0 ? ((tot - totalBase) / totalBase) * 100 : 0;
+      const destaque = idx === 3 ? ' style="background:var(--destaque-suave);font-weight:600;"' : "";
+      const diffTxt = idx === 0 ? "referência" : fmtSinalPct(diffPct, 1);
+      return `<tr${destaque}>
+        <td>${nome}</td>
+        <td class="num">${fmtPct(atend, 1)}</td>
+        <td class="num">${fmtMoeda.format(obj.rup$)}</td>
+        <td class="num">${fmtMoeda.format(obj.exc$)}</td>
+        <td class="num">${fmtMoeda.format(tot)}</td>
+        <td class="num">${diffTxt}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  montarControlesSimulador();
+  atualizarSimulador();
+
+  document.getElementById("btn-reset-sim").addEventListener("click", () => {
+    restaurarEstadoSim();
+    montarControlesSimulador();
+    atualizarSimulador();
+  });
+
+  // 3. Grafico de serie temporal (SVG desenhado na largura real)
+  const seletorSerie = document.getElementById("seletor-serie");
+  for (const s of DADOS.series_exemplo) {
+    const opt = document.createElement("option");
+    opt.value = s.id;
+    opt.textContent = `Loja ${s.loja_id} — ${s.familia} (${NOMES_PERFIS[s.perfil]})`;
+    seletorSerie.appendChild(opt);
+  }
+
+  function desenharSerieTemporal() {
+    const cont = document.getElementById("grafico-serie");
+    const largura = Math.max(320, Math.floor(cont.clientWidth));
+    const altura = 285;
+    const serie = DADOS.series_exemplo.find(s => s.id === seletorSerie.value) || DADOS.series_exemplo[0];
+    const pts = serie.pontos;
+
+    const pad = { top: 20, right: 20, bottom: 38, left: 56 };
+    const w = largura - pad.left - pad.right;
+    const h = altura - pad.top - pad.bottom;
+
+    const maxY = Math.max(
+      1,
+      ...pts.flatMap(p => [p.real, p.baseline, p.p95, p.pedido_nv])
+    ) * 1.12;
+
+    const sx = (i) => pad.left + (pts.length > 1 ? (i / (pts.length - 1)) * w : w / 2);
+    const sy = (v) => pad.top + h - (v / maxY) * h;
+
+    const linha = (fn) => pts.map((p, i) => `${i === 0 ? "M" : "L"}${sx(i).toFixed(1)},${sy(fn(p)).toFixed(1)}`).join(" ");
+    const areaSup = pts.map((p, i) => `${sx(i).toFixed(1)},${sy(p.p95).toFixed(1)}`).join(" ");
+    const areaInf = [...pts].reverse().map((p, idx) => {
+      const i = pts.length - 1 - idx;
+      return `${sx(i).toFixed(1)},${sy(p.p50).toFixed(1)}`;
+    }).join(" ");
+
+    const ticksY = [0, 0.25, 0.5, 0.75, 1.0].map(f => maxY * f);
+    const gradeY = ticksY.map(v => `
+      <line x1="${pad.left}" y1="${sy(v).toFixed(1)}" x2="${pad.left + w}" y2="${sy(v).toFixed(1)}" stroke="#E6ECE9" stroke-width="1"/>
+      <text x="${pad.left - 8}" y="${(sy(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#51605B">${fmtInt.format(v)}</text>
+    `).join("");
+
+    const passoX = largura < 480 ? 3 : 2;
+    const rotulosX = pts.map((p, i) => {
+      const ehUltimo = i === pts.length - 1;
+      const muitoPertoDoUltimo = !ehUltimo && (pts.length - 1 - i) < passoX;
+      if (muitoPertoDoUltimo) return "";
+      if (i % passoX !== 0 && !ehUltimo) return "";
+      const [, mm, dd] = p.data.split("-");
+      return `<text x="${sx(i).toFixed(1)}" y="${altura - 12}" text-anchor="middle" font-size="11" fill="#51605B">${dd}/${mm}</text>`;
+    }).join("");
+
+    // Destaca o pico real com rotulo direto
+    let idxPico = 0;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].real > pts[idxPico].real) idxPico = i;
+    }
+    const pico = pts[idxPico];
+    const px = sx(idxPico);
+    const py = sy(pico.real);
+    const ancoraPico = px > pad.left + w * 0.72 ? "end" : "start";
+    const dxPico = ancoraPico === "end" ? -8 : 8;
+
+    cont.innerHTML = `
+      <svg viewBox="0 0 ${largura} ${altura}" width="${largura}" height="${altura}" role="img" aria-label="Demanda diária e previsão probabilística">
+        ${gradeY}
+        <polygon points="${areaSup} ${areaInf}" fill="rgba(31, 91, 77, 0.14)" stroke="none"/>
+        <path d="${linha(p => p.baseline)}" fill="none" stroke="#7A8A84" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <path d="${linha(p => p.pedido_nv)}" fill="none" stroke="#1F5B4D" stroke-width="2.2"/>
+        <path d="${linha(p => p.real)}" fill="none" stroke="#19211F" stroke-width="2.2"/>
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="#19211F"/>
+        <text x="${(px + dxPico).toFixed(1)}" y="${Math.max(14, py - 6).toFixed(1)}" text-anchor="${ancoraPico}" font-size="11" font-weight="600" fill="#19211F" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">Pico: ${fmtInt.format(pico.real)} un.</text>
+        ${rotulosX}
+      </svg>
+    `;
+
+    const somaReal = pts.reduce((a, p) => a + p.real, 0);
+    const somaNv = pts.reduce((a, p) => a + p.pedido_nv, 0);
+    const diasCobertos = pts.filter(p => p.real <= p.pedido_nv).length;
+    document.getElementById("resumo-serie-ativa").innerHTML = `
+      <span>Perfil: <strong>${NOMES_PERFIS[serie.perfil]}</strong> · quantil ótimo <span class="formula">q* = ${(serie.quantil_otimo * 100).toFixed(1)}%</span></span>
+      <span>14 dias: demanda ${fmtInt.format(somaReal)} un. · pedido Newsvendor ${fmtInt.format(somaNv)} un. · ${diasCobertos} de ${pts.length} dias sem ruptura</span>
+    `;
+  }
+
+  seletorSerie.addEventListener("change", desenharSerieTemporal);
+
+  // 4. Grafico de calibracao dos quantis + tabela de metricas
+  function desenharCalibracao() {
+    const cont = document.getElementById("grafico-calibracao");
+    const largura = Math.max(300, Math.floor(cont.clientWidth));
+    const altura = 235;
+    const cal = DADOS.calibracao_quantis;
+
+    const pad = { top: 20, right: 24, bottom: 38, left: 52 };
+    const w = largura - pad.left - pad.right;
+    const h = altura - pad.top - pad.bottom;
+
+    const sx = (v) => pad.left + ((v - 0.45) / 0.55) * w;
+    const sy = (v) => pad.top + h - ((v - 0.45) / 0.55) * h;
+
+    const marcas = [0.50, 0.65, 0.80, 0.95];
+    const grades = marcas.map(m => `
+      <line x1="${pad.left}" y1="${sy(m).toFixed(1)}" x2="${pad.left + w}" y2="${sy(m).toFixed(1)}" stroke="#E6ECE9" stroke-width="1"/>
+      <text x="${pad.left - 8}" y="${(sy(m) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#51605B">${Math.round(m * 100)}%</text>
+      <text x="${sx(m).toFixed(1)}" y="${altura - 12}" text-anchor="middle" font-size="11" fill="#51605B">P${Math.round(m * 100)}</text>
+    `).join("");
+
+    const ptsAtivos = cal.map(c => `${sx(c.quantil_nominal).toFixed(1)},${sy(c.cobertura_empirica_ativos).toFixed(1)}`).join(" ");
+    const pontos = cal.map((c, idx) => {
+      const cx = sx(c.quantil_nominal);
+      const cy = sy(c.cobertura_empirica_ativos);
+      const dy = idx % 2 === 0 ? -10 : 16;
+      return `
+        <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="#1F5B4D" stroke="#FFFFFF" stroke-width="1.5"/>
+        <text x="${cx.toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#19211F" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">${(c.cobertura_empirica_ativos * 100).toFixed(1)}%</text>
+      `;
+    }).join("");
+
+    cont.innerHTML = `
+      <svg viewBox="0 0 ${largura} ${altura}" width="${largura}" height="${altura}" role="img" aria-label="Curva de calibração dos quantis">
+        ${grades}
+        <line x1="${sx(0.45).toFixed(1)}" y1="${sy(0.45).toFixed(1)}" x2="${sx(1.0).toFixed(1)}" y2="${sy(1.0).toFixed(1)}" stroke="#8C9A94" stroke-width="1.4" stroke-dasharray="4 3"/>
+        <text x="${sx(0.57).toFixed(1)}" y="${(sy(0.57) + 16).toFixed(1)}" font-size="11" fill="#677671">Calibração ideal (y = x)</text>
+        <polyline points="${ptsAtivos}" fill="none" stroke="#1F5B4D" stroke-width="2.2"/>
+        ${pontos}
+      </svg>
+    `;
+  }
+
+  const tbodyMet = document.querySelector("#tabela-metricas tbody");
+  const metricasExibir = DADOS.metricas_modelos.filter(m => m.janela === "consolidado" || m.modelo === "lgbm_ponto");
+  tbodyMet.innerHTML = metricasExibir.map(m => {
+    const destaque = m.janela === "consolidado" && m.modelo === "lgbm_ponto" ? ' style="background:var(--destaque-suave);font-weight:600;"' : "";
+    return `<tr${destaque}>
+      <td>${NOMES_MODELOS[m.modelo] || m.modelo}</td>
+      <td>${m.janela}</td>
+      <td class="num">${fmtPct(m.wape, 1)}</td>
+      <td class="num">${fmtDec3.format(m.rmsle)}</td>
+      <td class="num">${fmtDec1.format(m.mae)}</td>
+      <td class="num">${fmtSinalPct(m.vies_percentual * 100, 1)}</td>
+    </tr>`;
+  }).join("");
+
+  // 5. Grafico SHAP interativo (Global / por perfil)
+  let perfilShapAtivo = "global";
+
+  function desenharShap() {
+    const cont = document.getElementById("grafico-shap");
+    const largura = Math.max(320, Math.floor(cont.clientWidth));
+    const lista = perfilShapAtivo === "global"
+      ? DADOS.shap.global_top12
+      : (DADOS.shap.por_perfil_top6[perfilShapAtivo] || DADOS.shap.global_top12);
+
+    const estreito = largura < 520;
+    const maxVal = Math.max(0.001, ...lista.map(d => d.shap_medio_abs));
+    let altura = 0;
+    let conteudoSvg = "";
+
+    if (estreito) {
+      const alturaItem = 40;
+      const pad = { top: 8, right: 54, bottom: 10, left: 4 };
+      altura = pad.top + pad.bottom + lista.length * alturaItem;
+      const w = Math.max(100, largura - pad.left - pad.right);
+      conteudoSvg = lista.map((item, i) => {
+        const y = pad.top + i * alturaItem;
+        const bw = (item.shap_medio_abs / maxVal) * w;
+        const rotulo = item.rotulo.length > 36 ? item.rotulo.slice(0, 35) + "…" : item.rotulo;
+        return `
+          <text x="${pad.left}" y="${y + 13}" text-anchor="start" font-size="11.5" fill="#19211F">${rotulo}</text>
+          <rect x="${pad.left}" y="${y + 19}" width="${Math.max(2, bw).toFixed(1)}" height="12" rx="1.5" fill="${i < 3 ? "#1F5B4D" : "#5D877C"}"/>
+          <text x="${(pad.left + bw + 6).toFixed(1)}" y="${y + 29}" text-anchor="start" font-size="11" font-weight="600" fill="#19211F">${fmtDec1.format(item.participacao_pct)}%</text>
+        `;
+      }).join("");
+    } else {
+      const alturaBarra = 28;
+      const pad = { top: 12, right: 64, bottom: 16, left: Math.min(235, Math.floor(largura * 0.42)) };
+      altura = pad.top + pad.bottom + lista.length * alturaBarra;
+      const w = Math.max(80, largura - pad.left - pad.right);
+      const barras = lista.map((item, i) => {
+        const y = pad.top + i * alturaBarra;
+        const bw = (item.shap_medio_abs / maxVal) * w;
+        const rotulo = item.rotulo.length > 30 ? item.rotulo.slice(0, 29) + "…" : item.rotulo;
+        return `
+          <text x="${pad.left - 10}" y="${y + 17}" text-anchor="end" font-size="12" fill="#19211F">${rotulo}</text>
+          <rect x="${pad.left}" y="${y + 5}" width="${Math.max(2, bw).toFixed(1)}" height="16" rx="1.5" fill="${i < 3 ? "#1F5B4D" : "#5D877C"}"/>
+          <text x="${(pad.left + bw + 7).toFixed(1)}" y="${y + 17}" text-anchor="start" font-size="11.5" font-weight="600" fill="#19211F">${fmtDec1.format(item.participacao_pct)}%</text>
+        `;
+      }).join("");
+      conteudoSvg = `<line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${altura - pad.bottom}" stroke="#B5C3BD" stroke-width="1"/>${barras}`;
+    }
+
+    cont.innerHTML = `
+      <svg viewBox="0 0 ${largura} ${altura}" width="${largura}" height="${altura}" role="img" aria-label="Importância SHAP dos atributos">
+        ${conteudoSvg}
+      </svg>
+    `;
+    document.getElementById("rodape-shap").textContent =
+      `Amostra aleatória estratificada de ${fmtInt.format(DADOS.shap.amostra_observacoes)} previsões reais na janela 3 · escala ${DADOS.shap.escala}`;
+  }
+
+  document.querySelectorAll("#filtros-shap button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#filtros-shap button").forEach(b => b.classList.remove("btn-ativo"));
+      btn.classList.add("btn-ativo");
+      perfilShapAtivo = btn.dataset.perfil;
+      desenharShap();
+    });
+  });
+
+  // 6. Tabela de Drift (PSI + KS)
+  const drift = DADOS.drift;
+  document.getElementById("legenda-drift").textContent =
+    `Referência: ${drift.periodo_referencia} (${fmtInt.format(drift.observacoes_referencia)} obs.) × recente: ${drift.periodo_atual} (${fmtInt.format(drift.observacoes_atual)} obs.)`;
+
+  const seloDriftClasse = { estavel: "selo-estavel", atencao: "selo-atencao", critico: "selo-critico" };
+  const seloDriftTxt = { estavel: "Estável (< 0,10)", atencao: "Atenção (0,10–0,25)", critico: "Crítico (≥ 0,25)" };
+
+  document.querySelector("#tabela-drift tbody").innerHTML = drift.variaveis.map(v => `
+    <tr>
+      <td><strong>${v.rotulo}</strong></td>
+      <td class="num">${fmtDec2.format(v.media_referencia)}</td>
+      <td class="num">${fmtDec2.format(v.media_atual)}</td>
+      <td class="num">${fmtSinalPct(v.variacao_media_pct, 1)}</td>
+      <td class="num">${fmtDec3.format(v.psi)}</td>
+      <td><span class="selo ${seloDriftClasse[v.status_psi] || "selo-perfil"}">${seloDriftTxt[v.status_psi] || v.status_psi}</span></td>
+      <td class="num">${fmtDec3.format(v.ks_estatistica)}</td>
+    </tr>
+  `).join("");
+
+  // 7. Tabela ordenavel e filtravel das 33 familias
+  let ordemCol = "economia_vs_baseline";
+  let ordemAsc = false;
+
+  function renderizarTabelaFamilias() {
+    const perfilFiltro = document.getElementById("filtro-perfil-familia").value;
+    const termo = document.getElementById("busca-familia").value.trim().toLowerCase();
+
+    const filtradas = DADOS.por_familia.filter(item => {
+      if (perfilFiltro !== "todos" && item.perfil !== perfilFiltro) return false;
+      if (termo && !item.familia.toLowerCase().includes(termo)) return false;
+      return true;
+    });
+
+    filtradas.sort((a, b) => {
+      const va = a[ordemCol];
+      const vb = b[ordemCol];
+      if (typeof va === "string") {
+        return ordemAsc ? va.localeCompare(vb, "pt-BR") : vb.localeCompare(va, "pt-BR");
+      }
+      return ordemAsc ? va - vb : vb - va;
+    });
+
+    const maxEcon = Math.max(1, ...DADOS.por_familia.map(x => Math.abs(x.economia_vs_baseline)));
+    const tbody = document.querySelector("#tabela-familias tbody");
+    if (filtradas.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--texto-sec);padding:20px;">Nenhuma família corresponde ao filtro aplicado.</td></tr>`;
+    } else {
+      tbody.innerHTML = filtradas.map(f => {
+        const larguraBarra = Math.min(100, (Math.max(0, f.economia_vs_baseline) / maxEcon) * 100);
+        const classeEcon = f.economia_vs_baseline >= 0 ? "val-positivo" : "val-ruptura";
+        return `<tr>
+          <td><strong>${f.familia}</strong></td>
+          <td><span class="selo selo-perfil">${NOMES_PERFIS[f.perfil] || f.perfil}</span></td>
+          <td class="num">${fmtPct(f.quantil_otimo, 1)}</td>
+          <td class="num">${fmtInt.format(f.demanda_real)}</td>
+          <td class="num">${fmtPct(f.wape_baseline, 1)}</td>
+          <td class="num">${fmtPct(f.wape_lgbm, 1)}</td>
+          <td class="num">${fmtMoeda.format(f.custo_baseline)}</td>
+          <td class="num">${fmtMoeda.format(f.custo_newsvendor)}</td>
+          <td class="num">
+            <div class="barra-celula">
+              <span class="barra-trilho"><span class="barra-preenchimento" style="width:${larguraBarra.toFixed(1)}%"></span></span>
+              <span class="${classeEcon}" style="font-weight:600;">${fmtMoeda.format(f.economia_vs_baseline)}</span>
+            </div>
+          </td>
+          <td class="num ${classeEcon}">${fmtSinalPct(f.economia_vs_baseline_pct, 1)}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    const n = filtradas.length;
+    document.getElementById("contagem-familias").textContent =
+      n === 1 ? "1 família exibida" : `${n} famílias exibidas`;
+  }
+
+  document.querySelectorAll("#tabela-familias th.ordenavel").forEach(th => {
+    th.addEventListener("click", () => {
+      const col = th.dataset.col;
+      if (ordemCol === col) {
+        ordemAsc = !ordemAsc;
+      } else {
+        ordemCol = col;
+        ordemAsc = col === "familia" || col === "perfil";
+      }
+      document.querySelectorAll("#tabela-familias th.ordenavel").forEach(h => h.removeAttribute("aria-sort"));
+      th.setAttribute("aria-sort", ordemAsc ? "ascending" : "descending");
+      renderizarTabelaFamilias();
+    });
+  });
+
+  document.getElementById("filtro-perfil-familia").addEventListener("change", renderizarTabelaFamilias);
+  document.getElementById("busca-familia").addEventListener("input", renderizarTabelaFamilias);
+
+  renderizarTabelaFamilias();
+
+  // Desenho inicial e redesenho responsivo dos SVGs
+  function redesenharGraficos() {
+    desenharSerieTemporal();
+    desenharCalibracao();
+    desenharShap();
+  }
+
+  redesenharGraficos();
+  if (typeof ResizeObserver !== "undefined") {
+    let timerResize = null;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timerResize);
+      timerResize = setTimeout(redesenharGraficos, 80);
+    });
+    ro.observe(document.querySelector(".pagina"));
+  }
+})();
+</script>
+</body>
+</html>

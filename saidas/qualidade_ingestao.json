@@ -1,0 +1,19 @@
+{
+  "total_linhas_brutas": 3000888,
+  "total_linhas_ativas": 2778831,
+  "linhas_pre_inauguracao_removidas": 222057,
+  "linhas_vendas_negativas": 0,
+  "lojas_unicas": 54,
+  "familias_unicas": 33,
+  "data_minima": "2013-01-01",
+  "data_maxima": "2017-08-15",
+  "datas_ausentes_no_calendario": [
+    "2013-12-25",
+    "2014-12-25",
+    "2015-12-25",
+    "2016-12-25"
+  ],
+  "nulos_petroleo_antes_ffill": 525,
+  "nulos_petroleo_apos_ffill": 1,
+  "conferencia_duckdb_vs_pandas_ok": true
+}

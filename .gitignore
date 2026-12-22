@@ -1,0 +1,25 @@
+# Ambiente e caches Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Dados brutos e tratados baixados/gerados (reproduziveis via CLI)
+dados/brutos/
+dados/tratados/
+dados/cache/
+
+# Artefatos grandes de modelo, estado local e temporarios
+modelos/
+saidas/*.parquet
+.conferencia_visual/
+AGENTS.md
+TASKS.md
+.DS_Store
+Thumbs.db
+.env
+.claude/worktrees/
