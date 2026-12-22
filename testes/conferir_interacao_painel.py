@@ -1,4 +1,4 @@
-"""Conferencia de interacao do painel HTML (Playwright Python + Chrome instalado, sem janela).
+"""Conferencia de interacao do painel HTML multi-cenario (Playwright Python + Chrome instalado).
 
 Uso:
     python -X utf8 testes/conferir_interacao_painel.py
@@ -51,12 +51,11 @@ def main() -> int:
         checar(
             custo_nv_sim in kpi_texto,
             "custo Newsvendor no simulador padrao bate exatamente com o KPI do topo",
-            f"sim={custo_nv_sim} | kpi={kpi_texto[:140]}",
+            f"sim={custo_nv_sim}",
         )
-        badge_perc_inicial = p.locator("#badge-q-perecivel_curto").inner_text()
-        checar("q* =" in badge_perc_inicial, "badge de razao critica renderizada", badge_perc_inicial)
 
         # 2. Alterar slider de custo de ruptura altera q* e custo simulado
+        badge_perc_inicial = p.locator("#badge-q-perecivel_curto").inner_text()
         p.evaluate(
             """() => {
                 const el = document.getElementById('cu-perecivel_curto');
@@ -65,63 +64,73 @@ def main() -> int:
             }"""
         )
         p.wait_for_timeout(150)
-        sim_apos = p.locator("#sim-resumo").inner_text()
-        badge_perc_apos = p.locator("#badge-q-perecivel_curto").inner_text()
-        checar(sim_apos != sim_inicial, "mover slider de ruptura atualiza o custo simulado", sim_apos)
+        checar(p.locator("#sim-resumo").inner_text() != sim_inicial, "mover slider atualiza custo simulado")
         checar(
-            badge_perc_apos != badge_perc_inicial,
+            p.locator("#badge-q-perecivel_curto").inner_text() != badge_perc_inicial,
             "mover slider atualiza a razao critica q*",
-            f"{badge_perc_inicial} -> {badge_perc_apos}",
         )
 
-        # 3. Filtrar tabela para 1 familia e resetar simulador (reset nao pode apagar filtro da tabela)
+        # 3. Preset de restricao de capital ativa Lagrange (lambda > 0)
+        p.locator("#sim-presets button[data-preset='capital_restrito']").click()
+        p.wait_for_timeout(150)
+        txt_teto = p.locator("#val-teto-estoque").inner_text()
+        checar("92%" in txt_teto and "λ =" in txt_teto, "preset capital restrito aciona Lagrange", txt_teto)
+
+        # 4. Filtrar tabela e restaurar simulador (reset nao pode apagar filtro da tabela)
         p.fill("#busca-familia", "PRODUCE")
         p.wait_for_timeout(150)
-        contagem = p.locator("#contagem-familias").inner_text()
-        checar(contagem == "1 família exibida", "plural singular correto para 1 familia", contagem)
-
+        checar(
+            p.locator("#contagem-familias").inner_text() == "1 categoria exibida",
+            "plural singular correto para 1 categoria",
+        )
         p.locator("#btn-reset-sim").click()
         p.wait_for_timeout(150)
         checar(
             p.locator("#sim-resumo").inner_text() == sim_inicial,
-            "botao restaurar devolve exatamente o resumo simulado padrao",
+            "restaurar simulador devolve exatamente o resumo padrao",
         )
         checar(
-            p.locator("#contagem-familias").inner_text() == "1 família exibida",
+            p.locator("#contagem-familias").inner_text() == "1 categoria exibida",
             "restaurar simulador preserva filtro ativo na tabela",
         )
-
-        # Limpa busca e confere 33 familias
         p.fill("#busca-familia", "")
         p.wait_for_timeout(150)
+
+        # 5. Troca de cenario para Walmart M5
+        botoes_cen = p.locator("#botoes-cenarios button[data-cenario-idx]")
+        n_cens = botoes_cen.count()
+        checar(n_cens >= 2, f"barra superior lista multiplos cenarios reais ({n_cens})")
+        if n_cens >= 2:
+            titulo_1 = p.locator("#titulo-cenario").inner_text()
+            botoes_cen.nth(1).click()
+            p.wait_for_timeout(250)
+            titulo_2 = p.locator("#titulo-cenario").inner_text()
+            checar(titulo_2 != titulo_1 and "Walmart" in titulo_2, "troca para cenario Walmart M5 atualiza tela", titulo_2)
+            kpi_m5 = p.locator("#faixa-kpi").inner_text()
+            custo_m5_sim = p.locator("#sim-resumo .val").first.inner_text().strip()
+            checar(custo_m5_sim in kpi_m5, "KPI e simulador padrao batem tambem no cenario Walmart M5", custo_m5_sim)
+
+        # 6. Modo Testar seu CSV no navegador (100% local)
+        p.locator("#aba-testar-csv").click()
+        p.wait_for_timeout(200)
+        checar(p.locator("#visao-csv").is_visible(), "aba Testar seu CSV abre visao local")
+        checar(not p.locator("#visao-cenario").is_visible(), "visao de cenario fica oculta no modo CSV")
+        p.locator("#btn-exemplo-farmacia").click()
+        p.wait_for_timeout(250)
+        checar(p.locator("#resultado-csv-bloco").is_visible(), "exemplo Farmacia calcula backtest no navegador")
         checar(
-            p.locator("#contagem-familias").inner_text() == "33 famílias exibidas",
-            "limpar busca mostra todas as 33 familias",
+            "TERMOLABEIS" in p.locator("#tabela-csv-categorias").inner_text(),
+            "tabela do CSV mostra categorias calculadas (TERMOLABEIS)",
+        )
+        checar(
+            "previsao_reposicao rodar" in p.locator("#comando-cli-csv").inner_text(),
+            "comando CLI gerado automaticamente para replicacao completa",
         )
 
-        # 4. Troca de serie temporal no grafico
-        resumo_serie_1 = p.locator("#resumo-serie-ativa").inner_text()
-        opcoes = p.locator("#seletor-serie option").count()
-        checar(opcoes >= 4, f"seletor de series tem opcoes dos 3 perfis ({opcoes})")
-        segundo_val = p.locator("#seletor-serie option").nth(2).get_attribute("value")
-        p.select_option("#seletor-serie", segundo_val)
-        p.wait_for_timeout(150)
-        resumo_serie_2 = p.locator("#resumo-serie-ativa").inner_text()
-        checar(resumo_serie_2 != resumo_serie_1, "trocar serie atualiza resumo e grafico SVG")
-
-        # 5. Troca de perfil no grafico SHAP
-        shap_global = p.locator("#grafico-shap").text_content()
-        p.locator("#filtros-shap button[data-perfil='perecivel_curto']").click()
-        p.wait_for_timeout(150)
-        shap_perc = p.locator("#grafico-shap").text_content()
-        checar(shap_perc != shap_global, "filtro SHAP por perfil atualiza os drivers exibidos")
-
-        # 6. Ordenacao da tabela por clique no cabecalho
-        primeiro_antes = p.locator("#tabela-familias tbody tr td").first.inner_text()
-        p.locator("#tabela-familias th[data-col='familia']").click()
-        p.wait_for_timeout(150)
-        primeiro_depois = p.locator("#tabela-familias tbody tr td").first.inner_text()
-        checar(primeiro_depois != primeiro_antes, "ordenacao por clique no cabecalho funciona")
+        # Volta ao cenario principal
+        p.locator("#botoes-cenarios button[data-cenario-idx]").first.click()
+        p.wait_for_timeout(200)
+        checar(p.locator("#visao-cenario").is_visible(), "retorno ao cenario principal funciona")
 
         # 7. Sem erros de console
         checar(not erros, "zero erros no console ou pageerror", "; ".join(erros[:3]))

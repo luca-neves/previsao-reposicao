@@ -1,0 +1,2612 @@
+{
+  "metadados_cenario": {
+    "id": "walmart_m5",
+    "titulo": "Hipermercado e bazar — Walmart M5",
+    "subtitulo": "10 lojas em 3 estados dos EUA, 7 subcategorias (Alimentos, Casa e Hobbies · 2011 a 2016 · base pública real).",
+    "moeda": "$",
+    "unidade_demanda": "un.",
+    "fonte": "Walmart M5 Forecasting (espelho público Nixtla S3)",
+    "nota_premissa": "A base pública Walmart M5 agrega demanda diária real em unidades por loja e subcategoria (FOODS, HOUSEHOLD, HOBBIES). Os custos unitários de ruptura (cu) e excesso (co) são premissas explícitas calibradas por categoria e ajustáveis no simulador."
+  },
+  "qualidade_ingestao": {
+    "total_linhas_brutas": 135869,
+    "total_linhas_ativas": 135869,
+    "linhas_pre_inauguracao_removidas": 0,
+    "linhas_vendas_negativas": 0,
+    "lojas_unicas": 10,
+    "familias_unicas": 7,
+    "data_minima": "2011-01-29",
+    "data_maxima": "2016-05-22",
+    "datas_ausentes_no_calendario": [],
+    "nulos_petroleo_antes_ffill": 0,
+    "nulos_petroleo_apos_ffill": 0,
+    "conferencia_duckdb_vs_pandas_ok": true
+  },
+  "configuracao_backtest": {
+    "janelas": [
+      {
+        "nome": "janela_1",
+        "inicio": "2016-03-28",
+        "fim": "2016-04-10"
+      },
+      {
+        "nome": "janela_2",
+        "inicio": "2016-04-18",
+        "fim": "2016-05-01"
+      },
+      {
+        "nome": "janela_3",
+        "inicio": "2016-05-09",
+        "fim": "2016-05-22"
+      }
+    ],
+    "quantis": [
+      0.5,
+      0.7,
+      0.8,
+      0.9,
+      0.95
+    ],
+    "n_estimadores": 250,
+    "observacoes_backtest": 2940,
+    "tempo_treino_segundos": 17.85
+  },
+  "perfis_economicos": {
+    "alimentos_giro": {
+      "nome": "alimentos_giro",
+      "rotulo": "Alimentos (FOODS)",
+      "custo_ruptura": 3.0,
+      "custo_excesso": 1.8,
+      "razao_critica": 0.625,
+      "descricao": "Alimentos de alto giro com risco moderado de validade e quebra."
+    },
+    "casa_utilidades": {
+      "nome": "casa_utilidades",
+      "rotulo": "Casa e limpeza (HOUSEHOLD)",
+      "custo_ruptura": 2.9,
+      "custo_excesso": 0.5,
+      "razao_critica": 0.8529,
+      "descricao": "Itens domésticos não perecíveis: falta perde margem, excesso custa capital."
+    },
+    "hobbies_lazer": {
+      "nome": "hobbies_lazer",
+      "rotulo": "Hobbies e bazar (HOBBIES)",
+      "custo_ruptura": 3.8,
+      "custo_excesso": 0.8,
+      "razao_critica": 0.8261,
+      "descricao": "Margem mais alta com giro mais variável e risco moderado de encalhe."
+    }
+  },
+  "metricas_modelos": [
+    {
+      "modelo": "baseline_sazonal",
+      "janela": "janela_1",
+      "wape": 0.11349,
+      "rmsle": 0.19684,
+      "mae": 69.7569,
+      "vies_percentual": -0.02832,
+      "pinball_medio": null,
+      "cobertura_p50": null,
+      "cobertura_p80": null,
+      "cobertura_p90": null
+    },
+    {
+      "modelo": "lgbm_ponto",
+      "janela": "janela_1",
+      "wape": 0.09288,
+      "rmsle": 0.17534,
+      "mae": 57.0866,
+      "vies_percentual": -0.02868,
+      "pinball_medio": null,
+      "cobertura_p50": null,
+      "cobertura_p80": null,
+      "cobertura_p90": null
+    },
+    {
+      "modelo": "lgbm_quantilico_p50",
+      "janela": "janela_1",
+      "wape": 0.08967,
+      "rmsle": 0.17189,
+      "mae": 55.1122,
+      "vies_percentual": -0.01361,
+      "pinball_medio": 19.4485,
+      "cobertura_p50": 0.4908,
+      "cobertura_p80": 0.7694,
+      "cobertura_p90": 0.8827
+    },
+    {
+      "modelo": "baseline_sazonal",
+      "janela": "janela_2",
+      "wape": 0.10323,
+      "rmsle": 0.18405,
+      "mae": 60.5776,
+      "vies_percentual": 0.02724,
+      "pinball_medio": null,
+      "cobertura_p50": null,
+      "cobertura_p80": null,
+      "cobertura_p90": null
+    },
+    {
+      "modelo": "lgbm_ponto",
+      "janela": "janela_2",
+      "wape": 0.0907,
+      "rmsle": 0.16864,
+      "mae": 53.2253,
+      "vies_percentual": -0.02747,
+      "pinball_medio": null,
+      "cobertura_p50": null,
+      "cobertura_p80": null,
+      "cobertura_p90": null
+    },
+    {
+      "modelo": "lgbm_quantilico_p50",
+      "janela": "janela_2",
+      "wape": 0.09055,
+      "rmsle": 0.17102,
+      "mae": 53.1364,
+      "vies_percentual": -0.02666,
+      "pinball_medio": 18.5357,
+      "cobertura_p50": 0.4133,
+      "cobertura_p80": 0.7357,
+      "cobertura_p90": 0.8531
+    },
+    {
+      "modelo": "baseline_sazonal",
+      "janela": "janela_3",
+      "wape": 0.11365,
+      "rmsle": 0.18791,
+      "mae": 73.1125,
+      "vies_percentual": -0.06236,
+      "pinball_medio": null,
+      "cobertura_p50": null,
+      "cobertura_p80": null,
+      "cobertura_p90": null
+    },
+    {
+      "modelo": "lgbm_ponto",
+      "janela": "janela_3",
+      "wape": 0.10954,
+      "rmsle": 0.18211,
+      "mae": 70.4683,
+      "vies_percentual": -0.06949,
+      "pinball_medio": null,
+      "cobertura_p50": null,
+      "cobertura_p80": null,
+      "cobertura_p90": null
+    },
+    {
+      "modelo": "lgbm_quantilico_p50",
+      "janela": "janela_3",
+      "wape": 0.10927,
+      "rmsle": 0.17736,
+      "mae": 70.297,
+      "vies_percentual": -0.0699,
+      "pinball_medio": 24.312,
+      "cobertura_p50": 0.2959,
+      "cobertura_p80": 0.6112,
+      "cobertura_p90": 0.7653
+    },
+    {
+      "modelo": "baseline_sazonal",
+      "janela": "consolidado",
+      "wape": 0.11028,
+      "rmsle": 0.18968,
+      "mae": 67.8156,
+      "vies_percentual": -0.02252,
+      "pinball_medio": null,
+      "cobertura_p50": null,
+      "cobertura_p80": null,
+      "cobertura_p90": null
+    },
+    {
+      "modelo": "lgbm_ponto",
+      "janela": "consolidado",
+      "wape": 0.098,
+      "rmsle": 0.17545,
+      "mae": 60.2601,
+      "vies_percentual": -0.04253,
+      "pinball_medio": null,
+      "cobertura_p50": null,
+      "cobertura_p80": null,
+      "cobertura_p90": null
+    },
+    {
+      "modelo": "lgbm_quantilico_p50",
+      "janela": "consolidado",
+      "wape": 0.09679,
+      "rmsle": 0.17344,
+      "mae": 59.5152,
+      "vies_percentual": -0.03739,
+      "pinball_medio": 20.7654,
+      "cobertura_p50": 0.4,
+      "cobertura_p80": 0.7054,
+      "cobertura_p90": 0.8337
+    }
+  ],
+  "calibracao_quantis": [
+    {
+      "quantil_label": "P50",
+      "quantil_nominal": 0.5,
+      "cobertura_empirica_total": 0.4,
+      "cobertura_empirica_ativos": 0.4,
+      "pinball_loss": 29.7576
+    },
+    {
+      "quantil_label": "P70",
+      "quantil_nominal": 0.7,
+      "cobertura_empirica_total": 0.5847,
+      "cobertura_empirica_ativos": 0.5847,
+      "pinball_loss": 27.0212
+    },
+    {
+      "quantil_label": "P80",
+      "quantil_nominal": 0.8,
+      "cobertura_empirica_total": 0.7054,
+      "cobertura_empirica_ativos": 0.7054,
+      "pinball_loss": 22.5646
+    },
+    {
+      "quantil_label": "P90",
+      "quantil_nominal": 0.9,
+      "cobertura_empirica_total": 0.8337,
+      "cobertura_empirica_ativos": 0.8337,
+      "pinball_loss": 14.9603
+    },
+    {
+      "quantil_label": "P95",
+      "quantil_nominal": 0.95,
+      "cobertura_empirica_total": 0.9048,
+      "cobertura_empirica_ativos": 0.9048,
+      "pinball_loss": 9.5233
+    }
+  ],
+  "financeiro_politicas": [
+    {
+      "politica": "baseline_sazonal",
+      "perfil": "alimentos_giro",
+      "unidades_demanda_real": 1209253.0,
+      "unidades_pedidas": 1184695.25,
+      "unidades_ruptura": 79357.25,
+      "unidades_excesso": 54799.5,
+      "taxa_atendimento": 0.934375,
+      "custo_ruptura_total": 238071.75,
+      "custo_excesso_total": 98639.1,
+      "custo_total": 336710.85
+    },
+    {
+      "politica": "baseline_sazonal",
+      "perfil": "casa_utilidades",
+      "unidades_demanda_real": 428555.0,
+      "unidades_pedidas": 418874.5,
+      "unidades_ruptura": 25259.5,
+      "unidades_excesso": 15579.0,
+      "taxa_atendimento": 0.941059,
+      "custo_ruptura_total": 73252.55,
+      "custo_excesso_total": 7789.5,
+      "custo_total": 81042.05
+    },
+    {
+      "politica": "baseline_sazonal",
+      "perfil": "hobbies_lazer",
+      "unidades_demanda_real": 170061.0,
+      "unidades_pedidas": 163587.25,
+      "unidades_ruptura": 15428.25,
+      "unidades_excesso": 8954.5,
+      "taxa_atendimento": 0.909278,
+      "custo_ruptura_total": 58627.35,
+      "custo_excesso_total": 7163.6,
+      "custo_total": 65790.95
+    },
+    {
+      "politica": "baseline_sazonal",
+      "perfil": "consolidado",
+      "unidades_demanda_real": 1807869.0,
+      "unidades_pedidas": 1767157.0,
+      "unidades_ruptura": 120045.0,
+      "unidades_excesso": 79333.0,
+      "taxa_atendimento": 0.933599,
+      "custo_ruptura_total": 369951.65,
+      "custo_excesso_total": 113592.2,
+      "custo_total": 483543.85
+    },
+    {
+      "politica": "lgbm_ponto",
+      "perfil": "alimentos_giro",
+      "unidades_demanda_real": 1209253.0,
+      "unidades_pedidas": 1155353.62,
+      "unidades_ruptura": 83969.61,
+      "unidades_excesso": 30070.23,
+      "taxa_atendimento": 0.930561,
+      "custo_ruptura_total": 251908.83,
+      "custo_excesso_total": 54126.41,
+      "custo_total": 306035.24
+    },
+    {
+      "politica": "lgbm_ponto",
+      "perfil": "casa_utilidades",
+      "unidades_demanda_real": 428555.0,
+      "unidades_pedidas": 414632.69,
+      "unidades_ruptura": 26638.31,
+      "unidades_excesso": 12716.0,
+      "taxa_atendimento": 0.937842,
+      "custo_ruptura_total": 77251.1,
+      "custo_excesso_total": 6358.0,
+      "custo_total": 83609.1
+    },
+    {
+      "politica": "lgbm_ponto",
+      "perfil": "hobbies_lazer",
+      "unidades_demanda_real": 170061.0,
+      "unidades_pedidas": 160999.68,
+      "unidades_ruptura": 16415.9,
+      "unidades_excesso": 7354.59,
+      "taxa_atendimento": 0.90347,
+      "custo_ruptura_total": 62380.44,
+      "custo_excesso_total": 5883.67,
+      "custo_total": 68264.11
+    },
+    {
+      "politica": "lgbm_ponto",
+      "perfil": "consolidado",
+      "unidades_demanda_real": 1807869.0,
+      "unidades_pedidas": 1730985.99,
+      "unidades_ruptura": 127023.82,
+      "unidades_excesso": 50140.81,
+      "taxa_atendimento": 0.929738,
+      "custo_ruptura_total": 391540.36,
+      "custo_excesso_total": 66368.08,
+      "custo_total": 457908.44
+    },
+    {
+      "politica": "lgbm_q80_fixo",
+      "perfil": "alimentos_giro",
+      "unidades_demanda_real": 1209253.0,
+      "unidades_pedidas": 1269383.09,
+      "unidades_ruptura": 31147.98,
+      "unidades_excesso": 91278.07,
+      "taxa_atendimento": 0.974242,
+      "custo_ruptura_total": 93443.95,
+      "custo_excesso_total": 164300.53,
+      "custo_total": 257744.48
+    },
+    {
+      "politica": "lgbm_q80_fixo",
+      "perfil": "casa_utilidades",
+      "unidades_demanda_real": 428555.0,
+      "unidades_pedidas": 454292.25,
+      "unidades_ruptura": 9221.48,
+      "unidades_excesso": 34958.73,
+      "taxa_atendimento": 0.978482,
+      "custo_ruptura_total": 26742.3,
+      "custo_excesso_total": 17479.37,
+      "custo_total": 44221.67
+    },
+    {
+      "politica": "lgbm_q80_fixo",
+      "perfil": "hobbies_lazer",
+      "unidades_demanda_real": 170061.0,
+      "unidades_pedidas": 186944.58,
+      "unidades_ruptura": 5420.4,
+      "unidades_excesso": 22303.98,
+      "taxa_atendimento": 0.968127,
+      "custo_ruptura_total": 20597.53,
+      "custo_excesso_total": 17843.18,
+      "custo_total": 38440.71
+    },
+    {
+      "politica": "lgbm_q80_fixo",
+      "perfil": "consolidado",
+      "unidades_demanda_real": 1807869.0,
+      "unidades_pedidas": 1910619.91,
+      "unidades_ruptura": 45789.87,
+      "unidades_excesso": 148540.78,
+      "taxa_atendimento": 0.974672,
+      "custo_ruptura_total": 140783.78,
+      "custo_excesso_total": 199623.08,
+      "custo_total": 340406.86
+    },
+    {
+      "politica": "lgbm_quantilico_newsvendor",
+      "perfil": "alimentos_giro",
+      "unidades_demanda_real": 1209253.0,
+      "unidades_pedidas": 1202697.12,
+      "unidades_ruptura": 56606.97,
+      "unidades_excesso": 50051.09,
+      "taxa_atendimento": 0.953188,
+      "custo_ruptura_total": 169820.92,
+      "custo_excesso_total": 90091.96,
+      "custo_total": 259912.88
+    },
+    {
+      "politica": "lgbm_quantilico_newsvendor",
+      "perfil": "casa_utilidades",
+      "unidades_demanda_real": 428555.0,
+      "unidades_pedidas": 466701.33,
+      "unidades_ruptura": 6125.09,
+      "unidades_excesso": 44271.42,
+      "taxa_atendimento": 0.985708,
+      "custo_ruptura_total": 17762.76,
+      "custo_excesso_total": 22135.71,
+      "custo_total": 39898.47
+    },
+    {
+      "politica": "lgbm_quantilico_newsvendor",
+      "perfil": "hobbies_lazer",
+      "unidades_demanda_real": 170061.0,
+      "unidades_pedidas": 190869.36,
+      "unidades_ruptura": 4519.88,
+      "unidades_excesso": 25328.24,
+      "taxa_atendimento": 0.973422,
+      "custo_ruptura_total": 17175.53,
+      "custo_excesso_total": 20262.59,
+      "custo_total": 37438.12
+    },
+    {
+      "politica": "lgbm_quantilico_newsvendor",
+      "perfil": "consolidado",
+      "unidades_demanda_real": 1807869.0,
+      "unidades_pedidas": 1860267.8,
+      "unidades_ruptura": 67251.94,
+      "unidades_excesso": 119650.74,
+      "taxa_atendimento": 0.9628,
+      "custo_ruptura_total": 204759.21,
+      "custo_excesso_total": 132490.26,
+      "custo_total": 337249.47
+    }
+  ],
+  "conferencia_financeira_duckdb_ok": true,
+  "por_familia": [
+    {
+      "familia": "FOODS_2",
+      "perfil": "alimentos_giro",
+      "quantil_otimo": 0.625,
+      "demanda_real": 243932.0,
+      "wape_baseline": 0.1579,
+      "wape_lgbm": 0.1065,
+      "custo_baseline": 95097.0,
+      "custo_lgbm_ponto": 69617.86,
+      "custo_newsvendor": 58396.5,
+      "economia_vs_baseline": 36700.5,
+      "economia_vs_baseline_pct": 38.59,
+      "ruptura_un_newsvendor": 11694.9,
+      "excesso_un_newsvendor": 12950.9
+    },
+    {
+      "familia": "FOODS_3",
+      "perfil": "alimentos_giro",
+      "quantil_otimo": 0.625,
+      "demanda_real": 829501.0,
+      "wape_baseline": 0.0914,
+      "wape_lgbm": 0.083,
+      "custo_baseline": 191343.3,
+      "custo_lgbm_ponto": 186765.52,
+      "custo_newsvendor": 156242.28,
+      "economia_vs_baseline": 35101.02,
+      "economia_vs_baseline_pct": 18.34,
+      "ruptura_un_newsvendor": 36261.2,
+      "excesso_un_newsvendor": 26366.0
+    },
+    {
+      "familia": "HOUSEHOLD_1",
+      "perfil": "casa_utilidades",
+      "quantil_otimo": 0.853,
+      "demanda_real": 338609.0,
+      "wape_baseline": 0.0909,
+      "wape_lgbm": 0.0872,
+      "custo_baseline": 58057.28,
+      "custo_lgbm_ponto": 61259.15,
+      "custo_newsvendor": 29829.93,
+      "economia_vs_baseline": 28227.35,
+      "economia_vs_baseline_pct": 48.62,
+      "ruptura_un_newsvendor": 4261.6,
+      "excesso_un_newsvendor": 34942.7
+    },
+    {
+      "familia": "HOBBIES_1",
+      "perfil": "hobbies_lazer",
+      "quantil_otimo": 0.826,
+      "demanda_real": 152426.0,
+      "wape_baseline": 0.1304,
+      "wape_lgbm": 0.1272,
+      "custo_baseline": 53393.2,
+      "custo_lgbm_ponto": 55268.34,
+      "custo_newsvendor": 30423.84,
+      "economia_vs_baseline": 22969.36,
+      "economia_vs_baseline_pct": 43.02,
+      "ruptura_un_newsvendor": 3630.6,
+      "excesso_un_newsvendor": 20784.4
+    },
+    {
+      "familia": "HOUSEHOLD_2",
+      "perfil": "casa_utilidades",
+      "quantil_otimo": 0.853,
+      "demanda_real": 89946.0,
+      "wape_baseline": 0.1117,
+      "wape_lgbm": 0.1094,
+      "custo_baseline": 22984.77,
+      "custo_lgbm_ponto": 22349.95,
+      "custo_newsvendor": 10068.54,
+      "economia_vs_baseline": 12916.24,
+      "economia_vs_baseline_pct": 56.19,
+      "ruptura_un_newsvendor": 1863.5,
+      "excesso_un_newsvendor": 9328.7
+    },
+    {
+      "familia": "HOBBIES_2",
+      "perfil": "hobbies_lazer",
+      "quantil_otimo": 0.826,
+      "demanda_real": 17635.0,
+      "wape_baseline": 0.2555,
+      "wape_lgbm": 0.2485,
+      "custo_baseline": 12397.75,
+      "custo_lgbm_ponto": 12995.76,
+      "custo_newsvendor": 7014.28,
+      "economia_vs_baseline": 5383.47,
+      "economia_vs_baseline_pct": 43.42,
+      "ruptura_un_newsvendor": 889.3,
+      "excesso_un_newsvendor": 4543.8
+    },
+    {
+      "familia": "FOODS_1",
+      "perfil": "alimentos_giro",
+      "quantil_otimo": 0.625,
+      "demanda_real": 135820.0,
+      "wape_baseline": 0.1461,
+      "wape_lgbm": 0.1417,
+      "custo_baseline": 50270.55,
+      "custo_lgbm_ponto": 49651.85,
+      "custo_newsvendor": 45274.1,
+      "economia_vs_baseline": 4996.45,
+      "economia_vs_baseline_pct": 9.94,
+      "ruptura_un_newsvendor": 8650.9,
+      "excesso_un_newsvendor": 10734.2
+    }
+  ],
+  "shap": {
+    "amostra_observacoes": 980,
+    "escala": "log1p(vendas)",
+    "global_top12": [
+      {
+        "feature": "vendas_media_mesmo_dow_4s",
+        "rotulo": "Média mesmo dia da semana (4 sem.)",
+        "shap_medio_abs": 0.40314,
+        "participacao_pct": 35.94
+      },
+      {
+        "feature": "vendas_lag_28",
+        "rotulo": "Vendas t-28d",
+        "shap_medio_abs": 0.2111,
+        "participacao_pct": 18.82
+      },
+      {
+        "feature": "vendas_media_28d_d14",
+        "rotulo": "Média móvel 28d (lag 14d)",
+        "shap_medio_abs": 0.11323,
+        "participacao_pct": 10.09
+      },
+      {
+        "feature": "vendas_media_14d_d14",
+        "rotulo": "Média móvel 14d (lag 14d)",
+        "shap_medio_abs": 0.0807,
+        "participacao_pct": 7.19
+      },
+      {
+        "feature": "vendas_media_7d_d14",
+        "rotulo": "Média móvel 7d (lag 14d)",
+        "shap_medio_abs": 0.07028,
+        "participacao_pct": 6.27
+      },
+      {
+        "feature": "familia",
+        "rotulo": "Família de produto",
+        "shap_medio_abs": 0.05063,
+        "participacao_pct": 4.51
+      },
+      {
+        "feature": "vendas_lag_56",
+        "rotulo": "Vendas t-56d",
+        "shap_medio_abs": 0.03593,
+        "participacao_pct": 3.2
+      },
+      {
+        "feature": "vendas_lag_35",
+        "rotulo": "Vendas t-35d",
+        "shap_medio_abs": 0.02091,
+        "participacao_pct": 1.86
+      },
+      {
+        "feature": "semana_ano",
+        "rotulo": "Semana do ano",
+        "shap_medio_abs": 0.02037,
+        "participacao_pct": 1.82
+      },
+      {
+        "feature": "vendas_lag_14",
+        "rotulo": "Vendas t-14d",
+        "shap_medio_abs": 0.0182,
+        "participacao_pct": 1.62
+      },
+      {
+        "feature": "eh_fim_de_semana",
+        "rotulo": "Fim de semana",
+        "shap_medio_abs": 0.01744,
+        "participacao_pct": 1.55
+      },
+      {
+        "feature": "vendas_desvio_28d_d14",
+        "rotulo": "Volatilidade 28d (lag 14d)",
+        "shap_medio_abs": 0.01632,
+        "participacao_pct": 1.46
+      }
+    ],
+    "por_perfil_top6": {
+      "alimentos_giro": [
+        {
+          "feature": "vendas_media_mesmo_dow_4s",
+          "rotulo": "Média mesmo dia da semana (4 sem.)",
+          "shap_medio_abs": 0.37455,
+          "participacao_pct": 34.94
+        },
+        {
+          "feature": "vendas_lag_28",
+          "rotulo": "Vendas t-28d",
+          "shap_medio_abs": 0.23694,
+          "participacao_pct": 22.1
+        },
+        {
+          "feature": "vendas_media_28d_d14",
+          "rotulo": "Média móvel 28d (lag 14d)",
+          "shap_medio_abs": 0.10647,
+          "participacao_pct": 9.93
+        },
+        {
+          "feature": "vendas_media_14d_d14",
+          "rotulo": "Média móvel 14d (lag 14d)",
+          "shap_medio_abs": 0.06919,
+          "participacao_pct": 6.45
+        },
+        {
+          "feature": "vendas_media_7d_d14",
+          "rotulo": "Média móvel 7d (lag 14d)",
+          "shap_medio_abs": 0.05828,
+          "participacao_pct": 5.44
+        },
+        {
+          "feature": "familia",
+          "rotulo": "Família de produto",
+          "shap_medio_abs": 0.03551,
+          "participacao_pct": 3.31
+        }
+      ],
+      "casa_utilidades": [
+        {
+          "feature": "vendas_media_mesmo_dow_4s",
+          "rotulo": "Média mesmo dia da semana (4 sem.)",
+          "shap_medio_abs": 0.33042,
+          "participacao_pct": 36.89
+        },
+        {
+          "feature": "vendas_lag_28",
+          "rotulo": "Vendas t-28d",
+          "shap_medio_abs": 0.16108,
+          "participacao_pct": 17.98
+        },
+        {
+          "feature": "vendas_media_28d_d14",
+          "rotulo": "Média móvel 28d (lag 14d)",
+          "shap_medio_abs": 0.08559,
+          "participacao_pct": 9.56
+        },
+        {
+          "feature": "vendas_media_14d_d14",
+          "rotulo": "Média móvel 14d (lag 14d)",
+          "shap_medio_abs": 0.06249,
+          "participacao_pct": 6.98
+        },
+        {
+          "feature": "vendas_media_7d_d14",
+          "rotulo": "Média móvel 7d (lag 14d)",
+          "shap_medio_abs": 0.05276,
+          "participacao_pct": 5.89
+        },
+        {
+          "feature": "familia",
+          "rotulo": "Família de produto",
+          "shap_medio_abs": 0.04619,
+          "participacao_pct": 5.16
+        }
+      ],
+      "hobbies_lazer": [
+        {
+          "feature": "vendas_media_mesmo_dow_4s",
+          "rotulo": "Média mesmo dia da semana (4 sem.)",
+          "shap_medio_abs": 0.51874,
+          "participacao_pct": 36.47
+        },
+        {
+          "feature": "vendas_lag_28",
+          "rotulo": "Vendas t-28d",
+          "shap_medio_abs": 0.22237,
+          "participacao_pct": 15.64
+        },
+        {
+          "feature": "vendas_media_28d_d14",
+          "rotulo": "Média móvel 28d (lag 14d)",
+          "shap_medio_abs": 0.15102,
+          "participacao_pct": 10.62
+        },
+        {
+          "feature": "vendas_media_14d_d14",
+          "rotulo": "Média móvel 14d (lag 14d)",
+          "shap_medio_abs": 0.11616,
+          "participacao_pct": 8.17
+        },
+        {
+          "feature": "vendas_media_7d_d14",
+          "rotulo": "Média móvel 7d (lag 14d)",
+          "shap_medio_abs": 0.10579,
+          "participacao_pct": 7.44
+        },
+        {
+          "feature": "familia",
+          "rotulo": "Família de produto",
+          "shap_medio_abs": 0.07777,
+          "participacao_pct": 5.47
+        }
+      ]
+    }
+  },
+  "drift": {
+    "periodo_referencia": "2015-12-09 a 2016-03-08",
+    "periodo_atual": "2016-03-28 a 2016-05-22",
+    "observacoes_referencia": 6370,
+    "observacoes_atual": 3920,
+    "variaveis": [
+      {
+        "variavel": "vendas",
+        "rotulo": "Demanda diária (vendas)",
+        "media_referencia": 563.505,
+        "media_atual": 616.171,
+        "variacao_media_pct": 9.35,
+        "psi": 0.0227,
+        "status_psi": "estavel",
+        "ks_estatistica": 0.0377,
+        "ks_pvalor": 0.001936
+      },
+      {
+        "variavel": "vendas_media_28d_d14",
+        "rotulo": "Média móvel 28d (lag 14d)",
+        "media_referencia": 541.032,
+        "media_atual": 600.922,
+        "variacao_media_pct": 11.07,
+        "psi": 0.0611,
+        "status_psi": "estavel",
+        "ks_estatistica": 0.0532,
+        "ks_pvalor": 2.092e-06
+      },
+      {
+        "variavel": "vendas_desvio_28d_d14",
+        "rotulo": "Volatilidade 28d (lag 14d)",
+        "media_referencia": 131.278,
+        "media_atual": 127.587,
+        "variacao_media_pct": -2.81,
+        "psi": 0.0448,
+        "status_psi": "estavel",
+        "ks_estatistica": 0.0596,
+        "ks_pvalor": 6.26e-08
+      },
+      {
+        "variavel": "taxa_zeros_28d_d14",
+        "rotulo": "Taxa de dias zerados (28d)",
+        "media_referencia": 0.01,
+        "media_atual": 0.0,
+        "variacao_media_pct": -100.0,
+        "psi": 0.0,
+        "status_psi": "estavel",
+        "ks_estatistica": 0.2681,
+        "ks_pvalor": 6.068e-154
+      }
+    ]
+  },
+  "series_exemplo": [
+    {
+      "id": "CA_3_foods_3",
+      "loja_id": "CA_3",
+      "familia": "FOODS_3",
+      "perfil": "alimentos_giro",
+      "quantil_otimo": 0.625,
+      "pontos": [
+        {
+          "data": "2016-05-09",
+          "real": 3238.0,
+          "baseline": 2957.5,
+          "p50": 2927.2,
+          "p70": 3227.88,
+          "p80": 3227.88,
+          "p90": 3364.38,
+          "p95": 3496.43,
+          "pedido_nv": 3115.13,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-10",
+          "real": 2763.0,
+          "baseline": 2622.75,
+          "p50": 2667.68,
+          "p70": 2843.05,
+          "p80": 3003.1,
+          "p90": 3098.59,
+          "p95": 3205.75,
+          "pedido_nv": 2777.29,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-11",
+          "real": 2582.0,
+          "baseline": 2519.5,
+          "p50": 2607.19,
+          "p70": 2697.84,
+          "p80": 2900.58,
+          "p90": 2950.93,
+          "p95": 3017.05,
+          "pedido_nv": 2663.85,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-12",
+          "real": 2202.0,
+          "baseline": 2419.5,
+          "p50": 2512.96,
+          "p70": 2641.31,
+          "p80": 2741.64,
+          "p90": 2855.0,
+          "p95": 2906.34,
+          "pedido_nv": 2593.18,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-13",
+          "real": 2594.0,
+          "baseline": 2606.75,
+          "p50": 2606.09,
+          "p70": 2782.22,
+          "p80": 2836.63,
+          "p90": 2906.24,
+          "p95": 3005.43,
+          "pedido_nv": 2716.17,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-14",
+          "real": 3059.0,
+          "baseline": 3227.25,
+          "p50": 2973.2,
+          "p70": 3231.93,
+          "p80": 3404.1,
+          "p90": 3510.11,
+          "p95": 3597.16,
+          "pedido_nv": 3134.9,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-15",
+          "real": 3496.0,
+          "baseline": 3632.0,
+          "p50": 3283.55,
+          "p70": 3564.76,
+          "p80": 3674.69,
+          "p90": 4013.47,
+          "p95": 4282.2,
+          "pedido_nv": 3459.31,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-16",
+          "real": 2615.0,
+          "baseline": 2922.5,
+          "p50": 2709.97,
+          "p70": 2871.94,
+          "p80": 3004.49,
+          "p90": 3077.78,
+          "p95": 3143.82,
+          "pedido_nv": 2811.2,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-17",
+          "real": 2472.0,
+          "baseline": 2532.5,
+          "p50": 2445.63,
+          "p70": 2560.71,
+          "p80": 2659.64,
+          "p90": 2747.44,
+          "p95": 2764.37,
+          "pedido_nv": 2517.56,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-18",
+          "real": 2476.0,
+          "baseline": 2527.5,
+          "p50": 2416.21,
+          "p70": 2575.71,
+          "p80": 2630.81,
+          "p90": 2717.43,
+          "p95": 2748.01,
+          "pedido_nv": 2515.9,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-19",
+          "real": 2494.0,
+          "baseline": 2349.25,
+          "p50": 2310.6,
+          "p70": 2425.96,
+          "p80": 2479.32,
+          "p90": 2525.33,
+          "p95": 2554.42,
+          "pedido_nv": 2382.7,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-20",
+          "real": 2520.0,
+          "baseline": 2515.75,
+          "p50": 2423.53,
+          "p70": 2540.13,
+          "p80": 2640.26,
+          "p90": 2640.26,
+          "p95": 2661.4,
+          "pedido_nv": 2496.4,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-21",
+          "real": 3102.0,
+          "baseline": 3152.5,
+          "p50": 3080.95,
+          "p70": 3212.63,
+          "p80": 3372.63,
+          "p90": 3422.09,
+          "p95": 3553.64,
+          "pedido_nv": 3163.25,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-22",
+          "real": 3573.0,
+          "baseline": 3400.0,
+          "p50": 3191.02,
+          "p70": 3326.67,
+          "p80": 3491.42,
+          "p90": 3733.02,
+          "p95": 3802.83,
+          "pedido_nv": 3275.8,
+          "promocao": 0
+        }
+      ]
+    },
+    {
+      "id": "WI_2_foods_2",
+      "loja_id": "WI_2",
+      "familia": "FOODS_2",
+      "perfil": "alimentos_giro",
+      "quantil_otimo": 0.625,
+      "pontos": [
+        {
+          "data": "2016-05-09",
+          "real": 1826.0,
+          "baseline": 1166.0,
+          "p50": 1517.08,
+          "p70": 1735.78,
+          "p80": 1741.32,
+          "p90": 1798.86,
+          "p95": 1991.09,
+          "pedido_nv": 1653.77,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-10",
+          "real": 1191.0,
+          "baseline": 1265.25,
+          "p50": 1503.16,
+          "p70": 1700.93,
+          "p80": 1714.0,
+          "p90": 1861.35,
+          "p95": 1937.45,
+          "pedido_nv": 1626.77,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-11",
+          "real": 1723.0,
+          "baseline": 1090.0,
+          "p50": 1328.06,
+          "p70": 1611.27,
+          "p80": 1611.27,
+          "p90": 1611.27,
+          "p95": 1611.27,
+          "pedido_nv": 1505.07,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-12",
+          "real": 1547.0,
+          "baseline": 1050.75,
+          "p50": 1453.63,
+          "p70": 1620.05,
+          "p80": 1620.05,
+          "p90": 1660.11,
+          "p95": 1734.41,
+          "pedido_nv": 1557.64,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-13",
+          "real": 1154.0,
+          "baseline": 1260.0,
+          "p50": 1475.35,
+          "p70": 1630.79,
+          "p80": 1630.79,
+          "p90": 1679.64,
+          "p95": 1920.63,
+          "pedido_nv": 1572.5,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-14",
+          "real": 1934.0,
+          "baseline": 1241.75,
+          "p50": 1375.37,
+          "p70": 1607.49,
+          "p80": 1607.49,
+          "p90": 1643.4,
+          "p95": 1765.75,
+          "pedido_nv": 1520.44,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-15",
+          "real": 2011.0,
+          "baseline": 1120.0,
+          "p50": 1504.27,
+          "p70": 1749.98,
+          "p80": 1749.98,
+          "p90": 1749.98,
+          "p95": 1749.98,
+          "pedido_nv": 1657.84,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-16",
+          "real": 1203.0,
+          "baseline": 1201.75,
+          "p50": 1220.11,
+          "p70": 1295.85,
+          "p80": 1442.55,
+          "p90": 1442.55,
+          "p95": 1580.26,
+          "pedido_nv": 1267.45,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-17",
+          "real": 1023.0,
+          "baseline": 1234.0,
+          "p50": 1106.9,
+          "p70": 1163.98,
+          "p80": 1353.96,
+          "p90": 1353.96,
+          "p95": 1490.55,
+          "pedido_nv": 1142.58,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-18",
+          "real": 924.0,
+          "baseline": 967.25,
+          "p50": 957.23,
+          "p70": 1078.51,
+          "p80": 1102.55,
+          "p90": 1102.55,
+          "p95": 1132.57,
+          "pedido_nv": 1033.03,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-19",
+          "real": 800.0,
+          "baseline": 1122.75,
+          "p50": 994.41,
+          "p70": 1080.06,
+          "p80": 1096.83,
+          "p90": 1180.38,
+          "p95": 1180.38,
+          "pedido_nv": 1047.94,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-20",
+          "real": 815.0,
+          "baseline": 1161.0,
+          "p50": 1008.36,
+          "p70": 1104.44,
+          "p80": 1190.31,
+          "p90": 1239.51,
+          "p95": 1239.51,
+          "pedido_nv": 1068.41,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-21",
+          "real": 850.0,
+          "baseline": 1046.75,
+          "p50": 942.63,
+          "p70": 978.74,
+          "p80": 1071.92,
+          "p90": 1149.51,
+          "p95": 1245.16,
+          "pedido_nv": 965.2,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-22",
+          "real": 836.0,
+          "baseline": 1078.25,
+          "p50": 935.12,
+          "p70": 943.07,
+          "p80": 1019.79,
+          "p90": 1077.78,
+          "p95": 1184.62,
+          "pedido_nv": 940.09,
+          "promocao": 0
+        }
+      ]
+    },
+    {
+      "id": "CA_3_household_1",
+      "loja_id": "CA_3",
+      "familia": "HOUSEHOLD_1",
+      "perfil": "casa_utilidades",
+      "quantil_otimo": 0.853,
+      "pontos": [
+        {
+          "data": "2016-05-09",
+          "real": 1462.0,
+          "baseline": 1455.5,
+          "p50": 1423.91,
+          "p70": 1534.24,
+          "p80": 1589.29,
+          "p90": 1648.29,
+          "p95": 1688.41,
+          "pedido_nv": 1620.53,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-10",
+          "real": 1213.0,
+          "baseline": 1281.75,
+          "p50": 1294.52,
+          "p70": 1327.78,
+          "p80": 1327.78,
+          "p90": 1379.71,
+          "p95": 1427.06,
+          "pedido_nv": 1355.27,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-11",
+          "real": 1365.0,
+          "baseline": 1136.5,
+          "p50": 1172.16,
+          "p70": 1226.13,
+          "p80": 1321.44,
+          "p90": 1334.88,
+          "p95": 1374.97,
+          "pedido_nv": 1328.56,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-12",
+          "real": 1195.0,
+          "baseline": 1215.5,
+          "p50": 1284.92,
+          "p70": 1352.08,
+          "p80": 1352.08,
+          "p90": 1367.22,
+          "p95": 1405.07,
+          "pedido_nv": 1360.1,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-13",
+          "real": 1333.0,
+          "baseline": 1306.25,
+          "p50": 1284.63,
+          "p70": 1329.11,
+          "p80": 1369.3,
+          "p90": 1388.04,
+          "p95": 1469.7,
+          "pedido_nv": 1379.22,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-14",
+          "real": 1600.0,
+          "baseline": 1716.75,
+          "p50": 1739.18,
+          "p70": 1780.49,
+          "p80": 1844.48,
+          "p90": 1893.43,
+          "p95": 1918.71,
+          "pedido_nv": 1870.4,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-15",
+          "real": 1754.0,
+          "baseline": 1893.75,
+          "p50": 1884.38,
+          "p70": 1982.31,
+          "p80": 2119.89,
+          "p90": 2229.92,
+          "p95": 2229.92,
+          "pedido_nv": 2178.14,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-16",
+          "real": 1358.0,
+          "baseline": 1473.0,
+          "p50": 1438.47,
+          "p70": 1523.61,
+          "p80": 1581.89,
+          "p90": 1654.46,
+          "p95": 1672.83,
+          "pedido_nv": 1620.31,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-17",
+          "real": 1098.0,
+          "baseline": 1294.5,
+          "p50": 1308.06,
+          "p70": 1358.38,
+          "p80": 1428.9,
+          "p90": 1428.9,
+          "p95": 1521.85,
+          "pedido_nv": 1428.9,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-18",
+          "real": 1021.0,
+          "baseline": 1147.0,
+          "p50": 1171.4,
+          "p70": 1205.95,
+          "p80": 1270.92,
+          "p90": 1341.31,
+          "p95": 1388.5,
+          "pedido_nv": 1308.18,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-19",
+          "real": 1183.0,
+          "baseline": 1206.75,
+          "p50": 1237.75,
+          "p70": 1256.54,
+          "p80": 1303.21,
+          "p90": 1323.87,
+          "p95": 1424.82,
+          "pedido_nv": 1314.15,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-20",
+          "real": 1105.0,
+          "baseline": 1290.25,
+          "p50": 1306.29,
+          "p70": 1344.83,
+          "p80": 1399.54,
+          "p90": 1399.54,
+          "p95": 1515.52,
+          "pedido_nv": 1399.54,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-21",
+          "real": 1558.0,
+          "baseline": 1674.75,
+          "p50": 1694.88,
+          "p70": 1750.03,
+          "p80": 1805.77,
+          "p90": 1831.15,
+          "p95": 1876.19,
+          "pedido_nv": 1819.21,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-22",
+          "real": 1793.0,
+          "baseline": 1728.75,
+          "p50": 1736.6,
+          "p70": 1764.93,
+          "p80": 1900.24,
+          "p90": 1960.44,
+          "p95": 1960.44,
+          "pedido_nv": 1932.11,
+          "promocao": 0
+        }
+      ]
+    },
+    {
+      "id": "CA_3_household_2",
+      "loja_id": "CA_3",
+      "familia": "HOUSEHOLD_2",
+      "perfil": "casa_utilidades",
+      "quantil_otimo": 0.853,
+      "pontos": [
+        {
+          "data": "2016-05-09",
+          "real": 328.0,
+          "baseline": 338.75,
+          "p50": 339.89,
+          "p70": 365.12,
+          "p80": 381.29,
+          "p90": 390.11,
+          "p95": 406.65,
+          "pedido_nv": 385.96,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-10",
+          "real": 335.0,
+          "baseline": 273.5,
+          "p50": 310.42,
+          "p70": 312.14,
+          "p80": 324.07,
+          "p90": 337.05,
+          "p95": 355.67,
+          "pedido_nv": 330.94,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-11",
+          "real": 351.0,
+          "baseline": 267.25,
+          "p50": 303.01,
+          "p70": 315.94,
+          "p80": 316.28,
+          "p90": 332.95,
+          "p95": 354.24,
+          "pedido_nv": 325.1,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-12",
+          "real": 293.0,
+          "baseline": 248.5,
+          "p50": 287.67,
+          "p70": 297.5,
+          "p80": 305.35,
+          "p90": 325.91,
+          "p95": 350.83,
+          "pedido_nv": 316.24,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-13",
+          "real": 347.0,
+          "baseline": 296.75,
+          "p50": 321.63,
+          "p70": 332.43,
+          "p80": 349.5,
+          "p90": 362.99,
+          "p95": 376.36,
+          "pedido_nv": 356.64,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-14",
+          "real": 453.0,
+          "baseline": 395.25,
+          "p50": 399.13,
+          "p70": 431.21,
+          "p80": 437.09,
+          "p90": 446.53,
+          "p95": 476.67,
+          "pedido_nv": 442.09,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-15",
+          "real": 522.0,
+          "baseline": 441.0,
+          "p50": 420.4,
+          "p70": 462.64,
+          "p80": 474.74,
+          "p90": 511.96,
+          "p95": 544.02,
+          "pedido_nv": 494.44,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-16",
+          "real": 366.0,
+          "baseline": 341.5,
+          "p50": 347.29,
+          "p70": 376.69,
+          "p80": 382.1,
+          "p90": 402.39,
+          "p95": 411.35,
+          "pedido_nv": 392.84,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-17",
+          "real": 402.0,
+          "baseline": 300.0,
+          "p50": 307.04,
+          "p70": 312.84,
+          "p80": 321.21,
+          "p90": 334.14,
+          "p95": 351.89,
+          "pedido_nv": 328.05,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-18",
+          "real": 364.0,
+          "baseline": 291.25,
+          "p50": 303.98,
+          "p70": 311.07,
+          "p80": 317.49,
+          "p90": 330.78,
+          "p95": 350.64,
+          "pedido_nv": 324.52,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-19",
+          "real": 345.0,
+          "baseline": 288.5,
+          "p50": 307.38,
+          "p70": 309.32,
+          "p80": 318.06,
+          "p90": 318.95,
+          "p95": 334.08,
+          "pedido_nv": 318.53,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-20",
+          "real": 369.0,
+          "baseline": 309.5,
+          "p50": 321.16,
+          "p70": 336.2,
+          "p80": 336.46,
+          "p90": 362.96,
+          "p95": 365.71,
+          "pedido_nv": 350.49,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-21",
+          "real": 525.0,
+          "baseline": 408.0,
+          "p50": 410.59,
+          "p70": 441.84,
+          "p80": 441.84,
+          "p90": 452.07,
+          "p95": 461.72,
+          "pedido_nv": 447.25,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-22",
+          "real": 528.0,
+          "baseline": 435.75,
+          "p50": 427.88,
+          "p70": 455.06,
+          "p80": 465.32,
+          "p90": 481.98,
+          "p95": 498.77,
+          "pedido_nv": 474.14,
+          "promocao": 0
+        }
+      ]
+    },
+    {
+      "id": "CA_3_hobbies_1",
+      "loja_id": "CA_3",
+      "familia": "HOBBIES_1",
+      "perfil": "hobbies_lazer",
+      "quantil_otimo": 0.826,
+      "pontos": [
+        {
+          "data": "2016-05-09",
+          "real": 530.0,
+          "baseline": 476.75,
+          "p50": 514.14,
+          "p70": 535.33,
+          "p80": 552.95,
+          "p90": 593.58,
+          "p95": 637.53,
+          "pedido_nv": 563.55,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-10",
+          "real": 469.0,
+          "baseline": 480.25,
+          "p50": 475.06,
+          "p70": 495.86,
+          "p80": 530.09,
+          "p90": 578.55,
+          "p95": 604.33,
+          "pedido_nv": 542.73,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-11",
+          "real": 505.0,
+          "baseline": 435.75,
+          "p50": 456.48,
+          "p70": 489.68,
+          "p80": 505.75,
+          "p90": 566.42,
+          "p95": 583.81,
+          "pedido_nv": 521.58,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-12",
+          "real": 381.0,
+          "baseline": 470.0,
+          "p50": 475.04,
+          "p70": 503.76,
+          "p80": 540.26,
+          "p90": 577.14,
+          "p95": 605.85,
+          "pedido_nv": 549.88,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-13",
+          "real": 428.0,
+          "baseline": 469.25,
+          "p50": 464.27,
+          "p70": 514.26,
+          "p80": 531.52,
+          "p90": 584.83,
+          "p95": 608.14,
+          "pedido_nv": 545.43,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-14",
+          "real": 593.0,
+          "baseline": 608.25,
+          "p50": 571.5,
+          "p70": 633.71,
+          "p80": 649.89,
+          "p90": 659.69,
+          "p95": 703.22,
+          "pedido_nv": 652.45,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-15",
+          "real": 641.0,
+          "baseline": 647.5,
+          "p50": 596.54,
+          "p70": 630.2,
+          "p80": 723.75,
+          "p90": 800.15,
+          "p95": 818.02,
+          "pedido_nv": 743.68,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-16",
+          "real": 432.0,
+          "baseline": 500.75,
+          "p50": 481.66,
+          "p70": 517.96,
+          "p80": 548.36,
+          "p90": 583.22,
+          "p95": 609.1,
+          "pedido_nv": 557.45,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-17",
+          "real": 471.0,
+          "baseline": 519.0,
+          "p50": 483.34,
+          "p70": 508.4,
+          "p80": 523.14,
+          "p90": 571.26,
+          "p95": 589.2,
+          "pedido_nv": 535.7,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-18",
+          "real": 503.0,
+          "baseline": 453.25,
+          "p50": 475.93,
+          "p70": 494.73,
+          "p80": 521.75,
+          "p90": 566.55,
+          "p95": 596.05,
+          "pedido_nv": 533.44,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-19",
+          "real": 525.0,
+          "baseline": 479.0,
+          "p50": 486.46,
+          "p70": 511.62,
+          "p80": 527.53,
+          "p90": 568.05,
+          "p95": 591.4,
+          "pedido_nv": 538.1,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-20",
+          "real": 522.0,
+          "baseline": 460.0,
+          "p50": 466.17,
+          "p70": 527.87,
+          "p80": 530.7,
+          "p90": 588.88,
+          "p95": 605.6,
+          "pedido_nv": 545.88,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-21",
+          "real": 605.0,
+          "baseline": 626.0,
+          "p50": 583.12,
+          "p70": 617.35,
+          "p80": 685.82,
+          "p90": 760.69,
+          "p95": 760.69,
+          "pedido_nv": 705.36,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-22",
+          "real": 655.0,
+          "baseline": 634.75,
+          "p50": 614.01,
+          "p70": 637.1,
+          "p80": 670.7,
+          "p90": 764.09,
+          "p95": 775.4,
+          "pedido_nv": 695.06,
+          "promocao": 0
+        }
+      ]
+    },
+    {
+      "id": "CA_3_hobbies_2",
+      "loja_id": "CA_3",
+      "familia": "HOBBIES_2",
+      "perfil": "hobbies_lazer",
+      "quantil_otimo": 0.826,
+      "pontos": [
+        {
+          "data": "2016-05-09",
+          "real": 55.0,
+          "baseline": 53.75,
+          "p50": 59.34,
+          "p70": 65.58,
+          "p80": 72.41,
+          "p90": 81.04,
+          "p95": 86.47,
+          "pedido_nv": 74.66,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-10",
+          "real": 68.0,
+          "baseline": 54.5,
+          "p50": 59.36,
+          "p70": 64.99,
+          "p80": 73.42,
+          "p90": 83.27,
+          "p95": 84.24,
+          "pedido_nv": 75.99,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-11",
+          "real": 48.0,
+          "baseline": 63.0,
+          "p50": 58.31,
+          "p70": 65.7,
+          "p80": 74.46,
+          "p90": 86.5,
+          "p95": 94.55,
+          "pedido_nv": 77.6,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-12",
+          "real": 55.0,
+          "baseline": 60.75,
+          "p50": 56.73,
+          "p70": 66.86,
+          "p80": 75.29,
+          "p90": 83.83,
+          "p95": 93.06,
+          "pedido_nv": 77.52,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-13",
+          "real": 74.0,
+          "baseline": 61.75,
+          "p50": 58.02,
+          "p70": 65.46,
+          "p80": 71.67,
+          "p90": 80.92,
+          "p95": 88.85,
+          "pedido_nv": 74.09,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-14",
+          "real": 72.0,
+          "baseline": 80.5,
+          "p50": 67.44,
+          "p70": 71.82,
+          "p80": 79.97,
+          "p90": 88.82,
+          "p95": 100.19,
+          "pedido_nv": 82.28,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-15",
+          "real": 72.0,
+          "baseline": 84.25,
+          "p50": 66.01,
+          "p70": 73.7,
+          "p80": 82.41,
+          "p90": 96.26,
+          "p95": 102.93,
+          "pedido_nv": 86.02,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-16",
+          "real": 50.0,
+          "baseline": 57.25,
+          "p50": 54.17,
+          "p70": 64.81,
+          "p80": 73.76,
+          "p90": 81.54,
+          "p95": 94.93,
+          "pedido_nv": 75.79,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-17",
+          "real": 61.0,
+          "baseline": 64.75,
+          "p50": 55.43,
+          "p70": 65.81,
+          "p80": 74.16,
+          "p90": 83.25,
+          "p95": 94.16,
+          "pedido_nv": 76.53,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-18",
+          "real": 62.0,
+          "baseline": 69.75,
+          "p50": 57.04,
+          "p70": 65.9,
+          "p80": 76.7,
+          "p90": 80.41,
+          "p95": 92.72,
+          "pedido_nv": 77.67,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-19",
+          "real": 71.0,
+          "baseline": 71.0,
+          "p50": 57.17,
+          "p70": 66.96,
+          "p80": 77.65,
+          "p90": 82.08,
+          "p95": 95.29,
+          "pedido_nv": 78.81,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-20",
+          "real": 49.0,
+          "baseline": 60.5,
+          "p50": 55.43,
+          "p70": 62.94,
+          "p80": 72.31,
+          "p90": 80.25,
+          "p95": 93.03,
+          "pedido_nv": 74.39,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-21",
+          "real": 70.0,
+          "baseline": 83.25,
+          "p50": 65.64,
+          "p70": 72.52,
+          "p80": 81.11,
+          "p90": 87.13,
+          "p95": 100.76,
+          "pedido_nv": 82.68,
+          "promocao": 0
+        },
+        {
+          "data": "2016-05-22",
+          "real": 99.0,
+          "baseline": 84.0,
+          "p50": 72.33,
+          "p70": 73.54,
+          "p80": 87.07,
+          "p90": 88.77,
+          "p95": 104.63,
+          "pedido_nv": 87.51,
+          "promocao": 0
+        }
+      ]
+    }
+  ],
+  "simulador_grade": {
+    "alimentos_giro": {
+      "demanda_real": 1209253.0,
+      "baseline_rup_exc": [
+        79357.2,
+        54799.5,
+        1184695.2
+      ],
+      "ponto_rup_exc": [
+        83969.6,
+        30070.2,
+        1155353.6
+      ],
+      "curva_quantil_rup_exc": {
+        "0.50": [
+          80486.8,
+          32368.8,
+          1161134.9
+        ],
+        "0.51": [
+          78340.0,
+          33546.9,
+          1164459.9
+        ],
+        "0.52": [
+          76231.3,
+          34763.2,
+          1167784.9
+        ],
+        "0.53": [
+          74151.7,
+          36008.5,
+          1171109.8
+        ],
+        "0.54": [
+          72112.9,
+          37294.7,
+          1174434.8
+        ],
+        "0.55": [
+          70126.2,
+          38633.0,
+          1177759.8
+        ],
+        "0.56": [
+          68170.2,
+          40002.0,
+          1181084.8
+        ],
+        "0.57": [
+          66280.8,
+          41437.5,
+          1184409.7
+        ],
+        "0.58": [
+          64443.3,
+          42925.0,
+          1187734.7
+        ],
+        "0.59": [
+          62644.1,
+          44450.8,
+          1191059.7
+        ],
+        "0.60": [
+          60872.9,
+          46004.5,
+          1194384.7
+        ],
+        "0.61": [
+          59126.9,
+          47583.5,
+          1197709.7
+        ],
+        "0.62": [
+          57438.3,
+          49219.9,
+          1201034.6
+        ],
+        "0.63": [
+          55785.8,
+          50892.4,
+          1204359.6
+        ],
+        "0.64": [
+          54167.6,
+          52599.2,
+          1207684.6
+        ],
+        "0.65": [
+          52593.4,
+          54350.0,
+          1211009.6
+        ],
+        "0.66": [
+          51081.2,
+          56162.7,
+          1214334.5
+        ],
+        "0.67": [
+          49604.8,
+          58011.3,
+          1217659.5
+        ],
+        "0.68": [
+          48157.4,
+          59888.8,
+          1220984.5
+        ],
+        "0.69": [
+          46726.8,
+          61783.3,
+          1224309.5
+        ],
+        "0.70": [
+          45318.3,
+          63699.7,
+          1227634.4
+        ],
+        "0.71": [
+          43556.7,
+          66113.0,
+          1231809.3
+        ],
+        "0.72": [
+          41899.8,
+          68631.0,
+          1235984.2
+        ],
+        "0.73": [
+          40324.8,
+          71230.8,
+          1240159.0
+        ],
+        "0.74": [
+          38819.7,
+          73900.6,
+          1244333.9
+        ],
+        "0.75": [
+          37411.9,
+          76667.7,
+          1248508.8
+        ],
+        "0.76": [
+          36057.6,
+          79488.2,
+          1252683.6
+        ],
+        "0.77": [
+          34753.6,
+          82359.0,
+          1256858.5
+        ],
+        "0.78": [
+          33498.9,
+          85279.3,
+          1261033.4
+        ],
+        "0.79": [
+          32301.1,
+          88256.4,
+          1265208.2
+        ],
+        "0.80": [
+          31148.0,
+          91278.1,
+          1269383.1
+        ],
+        "0.81": [
+          29190.5,
+          95106.0,
+          1275168.5
+        ],
+        "0.82": [
+          27396.4,
+          99097.3,
+          1280953.9
+        ],
+        "0.83": [
+          25733.5,
+          103219.8,
+          1286739.3
+        ],
+        "0.84": [
+          24239.3,
+          107511.0,
+          1292524.7
+        ],
+        "0.85": [
+          22861.7,
+          111918.9,
+          1298310.1
+        ],
+        "0.86": [
+          21546.0,
+          116388.5,
+          1304095.5
+        ],
+        "0.87": [
+          20300.7,
+          120928.7,
+          1309880.9
+        ],
+        "0.88": [
+          19146.2,
+          125559.6,
+          1315666.3
+        ],
+        "0.89": [
+          18084.6,
+          130283.3,
+          1321451.8
+        ],
+        "0.90": [
+          17055.6,
+          135039.8,
+          1327237.2
+        ],
+        "0.91": [
+          15215.7,
+          142867.9,
+          1336905.1
+        ],
+        "0.92": [
+          13629.0,
+          150949.1,
+          1346573.1
+        ],
+        "0.93": [
+          12232.5,
+          159220.6,
+          1356241.1
+        ],
+        "0.94": [
+          11038.6,
+          167694.7,
+          1365909.1
+        ],
+        "0.95": [
+          10026.7,
+          176350.8,
+          1375577.1
+        ]
+      }
+    },
+    "casa_utilidades": {
+      "demanda_real": 428555.0,
+      "baseline_rup_exc": [
+        25259.5,
+        15579.0,
+        418874.5
+      ],
+      "ponto_rup_exc": [
+        26638.3,
+        12716.0,
+        414632.7
+      ],
+      "curva_quantil_rup_exc": {
+        "0.50": [
+          25194.8,
+          13649.2,
+          417009.4
+        ],
+        "0.51": [
+          24550.5,
+          14094.1,
+          418098.7
+        ],
+        "0.52": [
+          23914.2,
+          14547.1,
+          419187.9
+        ],
+        "0.53": [
+          23288.9,
+          15011.0,
+          420277.1
+        ],
+        "0.54": [
+          22679.9,
+          15491.3,
+          421366.4
+        ],
+        "0.55": [
+          22079.9,
+          15980.5,
+          422455.6
+        ],
+        "0.56": [
+          21493.2,
+          16483.1,
+          423544.8
+        ],
+        "0.57": [
+          20927.7,
+          17006.8,
+          424634.1
+        ],
+        "0.58": [
+          20383.2,
+          17551.5,
+          425723.3
+        ],
+        "0.59": [
+          19853.3,
+          18110.9,
+          426812.5
+        ],
+        "0.60": [
+          19344.6,
+          18691.4,
+          427901.8
+        ],
+        "0.61": [
+          18845.6,
+          19281.6,
+          428991.0
+        ],
+        "0.62": [
+          18354.8,
+          19880.0,
+          430080.2
+        ],
+        "0.63": [
+          17873.1,
+          20487.6,
+          431169.5
+        ],
+        "0.64": [
+          17398.9,
+          21102.6,
+          432258.7
+        ],
+        "0.65": [
+          16934.6,
+          21727.5,
+          433347.9
+        ],
+        "0.66": [
+          16486.8,
+          22368.9,
+          434437.2
+        ],
+        "0.67": [
+          16046.8,
+          23018.2,
+          435526.4
+        ],
+        "0.68": [
+          15612.6,
+          23673.2,
+          436615.6
+        ],
+        "0.69": [
+          15186.3,
+          24336.2,
+          437704.9
+        ],
+        "0.70": [
+          14772.2,
+          25011.3,
+          438794.1
+        ],
+        "0.71": [
+          14039.6,
+          25828.5,
+          440343.9
+        ],
+        "0.72": [
+          13354.5,
+          26693.3,
+          441893.7
+        ],
+        "0.73": [
+          12713.6,
+          27602.2,
+          443443.6
+        ],
+        "0.74": [
+          12103.0,
+          28541.3,
+          444993.4
+        ],
+        "0.75": [
+          11518.1,
+          29506.3,
+          446543.2
+        ],
+        "0.76": [
+          10965.1,
+          30503.0,
+          448093.0
+        ],
+        "0.77": [
+          10472.5,
+          31560.3,
+          449642.8
+        ],
+        "0.78": [
+          10012.9,
+          32650.5,
+          451192.6
+        ],
+        "0.79": [
+          9604.3,
+          33791.7,
+          452742.4
+        ],
+        "0.80": [
+          9221.5,
+          34958.7,
+          454292.2
+        ],
+        "0.81": [
+          8525.9,
+          36607.1,
+          456636.2
+        ],
+        "0.82": [
+          7878.7,
+          38303.8,
+          458980.1
+        ],
+        "0.83": [
+          7293.0,
+          40062.1,
+          461324.1
+        ],
+        "0.84": [
+          6756.9,
+          41869.9,
+          463668.0
+        ],
+        "0.85": [
+          6263.6,
+          43720.6,
+          466011.9
+        ],
+        "0.86": [
+          5809.2,
+          45610.1,
+          468355.9
+        ],
+        "0.87": [
+          5384.6,
+          47529.4,
+          470699.8
+        ],
+        "0.88": [
+          4987.8,
+          49476.5,
+          473043.7
+        ],
+        "0.89": [
+          4626.3,
+          51459.0,
+          475387.7
+        ],
+        "0.90": [
+          4319.1,
+          53495.7,
+          477731.6
+        ],
+        "0.91": [
+          3802.9,
+          56892.6,
+          481644.7
+        ],
+        "0.92": [
+          3416.9,
+          60419.7,
+          485557.8
+        ],
+        "0.93": [
+          3082.6,
+          63998.5,
+          489470.9
+        ],
+        "0.94": [
+          2786.2,
+          67615.2,
+          493384.0
+        ],
+        "0.95": [
+          2561.0,
+          71303.2,
+          497297.1
+        ]
+      }
+    },
+    "hobbies_lazer": {
+      "demanda_real": 170061.0,
+      "baseline_rup_exc": [
+        15428.2,
+        8954.5,
+        163587.2
+      ],
+      "ponto_rup_exc": [
+        16415.9,
+        7354.6,
+        160999.7
+      ],
+      "curva_quantil_rup_exc": {
+        "0.50": [
+          15601.6,
+          7673.5,
+          162132.9
+        ],
+        "0.51": [
+          15184.7,
+          7978.3,
+          162854.6
+        ],
+        "0.52": [
+          14773.8,
+          8289.0,
+          163576.2
+        ],
+        "0.53": [
+          14372.4,
+          8609.2,
+          164297.8
+        ],
+        "0.54": [
+          13983.3,
+          8941.7,
+          165019.4
+        ],
+        "0.55": [
+          13600.4,
+          9280.4,
+          165741.0
+        ],
+        "0.56": [
+          13229.0,
+          9630.7,
+          166462.6
+        ],
+        "0.57": [
+          12862.3,
+          9985.5,
+          167184.2
+        ],
+        "0.58": [
+          12503.5,
+          10348.4,
+          167905.8
+        ],
+        "0.59": [
+          12152.3,
+          10718.7,
+          168627.5
+        ],
+        "0.60": [
+          11807.5,
+          11095.6,
+          169349.1
+        ],
+        "0.61": [
+          11472.9,
+          11482.6,
+          170070.7
+        ],
+        "0.62": [
+          11151.7,
+          11883.0,
+          170792.3
+        ],
+        "0.63": [
+          10843.9,
+          12296.8,
+          171513.9
+        ],
+        "0.64": [
+          10542.1,
+          12716.7,
+          172235.5
+        ],
+        "0.65": [
+          10245.1,
+          13141.2,
+          172957.1
+        ],
+        "0.66": [
+          9951.2,
+          13568.9,
+          173678.8
+        ],
+        "0.67": [
+          9659.4,
+          13998.8,
+          174400.4
+        ],
+        "0.68": [
+          9372.4,
+          14433.4,
+          175122.0
+        ],
+        "0.69": [
+          9090.2,
+          14872.8,
+          175843.6
+        ],
+        "0.70": [
+          8814.6,
+          15318.8,
+          176565.2
+        ],
+        "0.71": [
+          8380.9,
+          15923.1,
+          177603.1
+        ],
+        "0.72": [
+          7971.4,
+          16551.5,
+          178641.1
+        ],
+        "0.73": [
+          7590.4,
+          17208.4,
+          179679.0
+        ],
+        "0.74": [
+          7230.5,
+          17886.5,
+          180717.0
+        ],
+        "0.75": [
+          6885.8,
+          18579.7,
+          181754.9
+        ],
+        "0.76": [
+          6562.4,
+          19294.2,
+          182792.8
+        ],
+        "0.77": [
+          6254.8,
+          20024.6,
+          183830.8
+        ],
+        "0.78": [
+          5960.9,
+          20768.6,
+          184868.7
+        ],
+        "0.79": [
+          5680.7,
+          21526.4,
+          185906.6
+        ],
+        "0.80": [
+          5420.4,
+          22304.0,
+          186944.6
+        ],
+        "0.81": [
+          5050.7,
+          23438.8,
+          188449.1
+        ],
+        "0.82": [
+          4714.3,
+          24606.9,
+          189953.6
+        ],
+        "0.83": [
+          4399.3,
+          25796.3,
+          191458.1
+        ],
+        "0.84": [
+          4104.6,
+          27006.2,
+          192962.6
+        ],
+        "0.85": [
+          3824.9,
+          28231.0,
+          194467.1
+        ],
+        "0.86": [
+          3569.0,
+          29479.6,
+          195971.6
+        ],
+        "0.87": [
+          3331.2,
+          30746.3,
+          197476.1
+        ],
+        "0.88": [
+          3103.3,
+          32022.9,
+          198980.6
+        ],
+        "0.89": [
+          2890.5,
+          33314.6,
+          200485.1
+        ],
+        "0.90": [
+          2699.5,
+          34628.1,
+          201989.6
+        ],
+        "0.91": [
+          2370.7,
+          36583.1,
+          204273.3
+        ],
+        "0.92": [
+          2093.5,
+          38589.6,
+          206557.1
+        ],
+        "0.93": [
+          1861.7,
+          40641.5,
+          208840.8
+        ],
+        "0.94": [
+          1664.8,
+          42728.4,
+          211124.5
+        ],
+        "0.95": [
+          1490.1,
+          44837.3,
+          213408.3
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "meu_negocio",
+  "titulo": "Meu cenário de reposição",
+  "subtitulo": "Modelo de configuração JSON para replicar o motor em qualquer base tabular de vendas diárias.",
+  "moeda": "R$",
+  "unidade_demanda": "un.",
+  "fonte": "Base interna (CSV próprio)",
+  "nota_premissa": "Substitua os custos unitários de ruptura (margem perdida) e excesso (descarte ou capital parado) pelos valores reais de cada grupo de produto.",
+  "colunas": {
+    "data": "data",
+    "unidade": "loja",
+    "categoria": "categoria",
+    "demanda": "vendas",
+    "promocao": null,
+    "feriado": null
+  },
+  "perfis": {
+    "perecivel": {
+      "rotulo": "Perecível / validade curta",
+      "custo_ruptura": 4.5,
+      "custo_excesso": 3.5,
+      "descricao": "Excesso gera descarte ou rebaixo rápido."
+    },
+    "curva_a": {
+      "rotulo": "Curva A / giro estável",
+      "custo_ruptura": 4.0,
+      "custo_excesso": 0.7,
+      "descricao": "Falta gera perda imediata de venda; excesso carrega para o próximo ciclo."
+    }
+  },
+  "mapa_categoria_perfil": {
+    "EXEMPLO_PERECIVEL": "perecivel",
+    "EXEMPLO_SECO": "curva_a"
+  },
+  "perfil_padrao": "curva_a",
+  "dias_historico_treino": 730
+}

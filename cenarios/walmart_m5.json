@@ -1,0 +1,46 @@
+{
+  "id": "walmart_m5",
+  "titulo": "Hipermercado e bazar — Walmart M5",
+  "subtitulo": "10 lojas em 3 estados dos EUA, 7 subcategorias (Alimentos, Casa e Hobbies · 2011 a 2016 · base pública real).",
+  "moeda": "$",
+  "unidade_demanda": "un.",
+  "fonte": "Walmart M5 Forecasting (espelho público Nixtla S3)",
+  "nota_premissa": "A base pública Walmart M5 agrega demanda diária real em unidades por loja e subcategoria (FOODS, HOUSEHOLD, HOBBIES). Os custos unitários de ruptura (cu) e excesso (co) são premissas explícitas calibradas por categoria e ajustáveis no simulador.",
+  "colunas": {
+    "data": "data",
+    "unidade": "loja_id",
+    "categoria": "categoria",
+    "demanda": "vendas"
+  },
+  "perfis": {
+    "alimentos_giro": {
+      "rotulo": "Alimentos (FOODS)",
+      "custo_ruptura": 3.0,
+      "custo_excesso": 1.8,
+      "descricao": "Alimentos de alto giro com risco moderado de validade e quebra."
+    },
+    "casa_utilidades": {
+      "rotulo": "Casa e limpeza (HOUSEHOLD)",
+      "custo_ruptura": 2.9,
+      "custo_excesso": 0.5,
+      "descricao": "Itens domésticos não perecíveis: falta perde margem, excesso custa capital."
+    },
+    "hobbies_lazer": {
+      "rotulo": "Hobbies e bazar (HOBBIES)",
+      "custo_ruptura": 3.8,
+      "custo_excesso": 0.8,
+      "descricao": "Margem mais alta com giro mais variável e risco moderado de encalhe."
+    }
+  },
+  "mapa_categoria_perfil": {
+    "FOODS_1": "alimentos_giro",
+    "FOODS_2": "alimentos_giro",
+    "FOODS_3": "alimentos_giro",
+    "HOUSEHOLD_1": "casa_utilidades",
+    "HOUSEHOLD_2": "casa_utilidades",
+    "HOBBIES_1": "hobbies_lazer",
+    "HOBBIES_2": "hobbies_lazer"
+  },
+  "perfil_padrao": "casa_utilidades",
+  "dias_historico_treino": 730
+}

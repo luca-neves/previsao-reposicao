@@ -9,6 +9,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from .cenario import construir_tabela_simulador_com_pedidos
 from .configuracao import (
     JANELAS_BACKTEST,
     PASTA_DADOS_BRUTOS,
@@ -241,8 +242,22 @@ def executar_pipeline_completo(
     drift_resumo = calcular_drift_temporal(df_features)
 
     # 6. Consolidado JSON unico para auditoria, README e painel HTML
+    rotulos_favorita = {
+        "perecivel_curto": "Perecível curto",
+        "semiperecivel": "Semiperecível",
+        "mercearia_seco": "Mercearia / seco",
+    }
     todas_politicas = res_baseline + res_ponto + res_q80_fixo + res_newsvendor
     relatorio = {
+        "metadados_cenario": {
+            "id": "favorita_supermercado",
+            "titulo": "Supermercado — Corporación Favorita",
+            "subtitulo": "54 lojas, 33 famílias de varejo alimentar (Equador · 2013 a 2017 · base pública real).",
+            "moeda": "$",
+            "unidade_demanda": "un.",
+            "fonte": "Corporación Favorita (espelho público HuggingFace)",
+            "nota_premissa": "A base pública Corporación Favorita registra demanda diária em unidades (sales), sem preço ou margem unitária. Os custos unitários de ruptura (cu) e excesso/perda (co) são parâmetros econômicos explícitos de simulação, calibrados por perecibilidade e ajustáveis em tempo real.",
+        },
         "qualidade_ingestao": qualidade.model_dump(mode="json"),
         "configuracao_backtest": {
             "janelas": [
@@ -256,6 +271,7 @@ def executar_pipeline_completo(
         "perfis_economicos": {
             k: {
                 "nome": v.nome,
+                "rotulo": rotulos_favorita.get(k, k),
                 "custo_ruptura": v.custo_ruptura,
                 "custo_excesso": v.custo_excesso,
                 "razao_critica": round(v.razao_critica, 4),
@@ -271,7 +287,7 @@ def executar_pipeline_completo(
         "shap": shap_resumo,
         "drift": drift_resumo,
         "series_exemplo": _extrair_series_exemplo(df_prev),
-        "simulador_grade": _construir_tabela_simulador(df_prev),
+        "simulador_grade": construir_tabela_simulador_com_pedidos(df_prev),
     }
 
     (pasta_saidas / "resultado_completo.json").write_text(
